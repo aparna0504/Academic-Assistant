@@ -1,0 +1,120 @@
+<h2>Modular Design</h2>
+<p>Modular design divides a system into separate modules, each responsible for one well-defined function, with clear interfaces between them. Good modules have <i>high cohesion</i> (everything in a module belongs together) and <i>low coupling</i> (modules depend on each other as little as possible). In this system, each module has its own backend file or files and its own screens in the app, and modules communicate only through the database and a small number of function calls.</p>
+
+<h3>Structure Chart</h3>
+<p>A structure chart shows the hierarchy of modules in a system and how control passes from higher-level modules to lower-level ones.</p>
+<figure>
+<pre class="mermaid">
+flowchart LR
+    M["Academic Assistant System"]
+    M --> A1["1. User and course<br/>management"]
+    M --> A2["2. Document<br/>management"]
+    M --> A4["4. AI doubt<br/>assistant"]
+    M --> A6["6. Quiz generator /<br/>7. Online assessment"]
+    M --> A8["8. Learning<br/>analytics"]
+    M --> A10["9. Notifications /<br/>10. Administration"]
+    A1 --> A1a[Login / logout]
+    A1 --> A1b[Register and approve]
+    A1 --> A1c[Manage courses,<br/>subjects, teachers]
+    A2 --> A2a[Upload / replace]
+    A2 --> A2b[Approve / restore]
+    A2 --> A3["3. Ingestion and<br/>embedding"]
+    A3 --> A3a[Extract and clean]
+    A3 --> A3b[Chunk]
+    A3 --> A3c[Embed and store]
+    A4 --> A4a[Retrieve chunks]
+    A4 --> A4b[Generate answer]
+    A4 --> A5["5. Answer<br/>feedback"]
+    A6 --> A6a[Write questions with AI]
+    A6 --> A6b[Approve and publish]
+    A6 --> A6c[Take exam]
+    A6 --> A6d[Mark answers]
+    A8 --> A8a[Student progress]
+    A8 --> A8b[Class performance]
+    A8 --> A8c[Department report]
+    A10 --> A10a[Alerts]
+    A10 --> A10b[Settings]
+    A10 --> A10c[Usage and audit log]
+</pre>
+<figcaption>Structure chart of the system</figcaption>
+</figure>
+
+<h3>Modules Description</h3>
+<h4>Module 1: User and course management</h4>
+<p>This module controls who can use the system and what they can see. Students register with their name, college e-mail, register number, password, course and semester; the account stays inactive until an administrator approves it. Faculty, HOD and administrator accounts are created by the administrator. Only e-mail addresses of the college’s domain can register, log in or be added. Passwords are stored as salted scrypt hashes, and a successful login creates a random token that is valid for 30 days; only its SHA-256 hash is stored. After eight wrong passwords in ten minutes, further attempts for that e-mail are refused. The administrator manages courses (with their number of semesters), subjects of each semester, and which faculty teach each subject. Every request passes through a check that computes the subjects visible to the user: all subjects for an administrator, subjects of the course for an HOD, assigned subjects for faculty and the subjects of the course and semester for a student.</p>
+<p><i>Backend:</i> auth.py, accounts.py, courses.py. <i>Screens:</i> Login, Subjects, People, Account, Courses and semesters, Edit subject, Choose teachers.</p>
+
+<h4>Module 2: Document management</h4>
+<p>Faculty upload notes, syllabus documents and previous question papers (PDF or Word, up to 50 MB) for the subjects they teach, optionally for one syllabus module. When the HOD-approval setting is on, a new document is pending until the HOD or administrator approves it; otherwise it is published at once. Uploading a new version of a document keeps the earlier versions, which can be restored; only the newest approved version is used by the assistant. Students see material grouped by type and module, can read any page inside the app (pages are rendered as images on the server) and can download the PDF.</p>
+<p><i>Backend:</i> documents.py. <i>Screens:</i> Documents tab, Study material, Document viewer, Upload form.</p>
+
+<h4>Module 3: Ingestion and embedding</h4>
+<p>This module turns an uploaded file into searchable chunks. Word files are converted to A4 PDF so that every answer can refer to a page. The text of each page is extracted with PyMuPDF (with ligatures expanded so that “fi” and “fl” are searchable), and cleaned: invisible characters are removed, repeated headers, footers and page numbers are detected and removed, and words hyphenated across lines are joined. Headings are detected as short lines larger than the normal text size, or bold when the normal text is not. The text is split into chunks at headings, so that each chunk belongs to one section; long sections are split into chunks of at most 300 words with a 50-word overlap, because the embedding model reads at most 512 tokens. Chunks never cross a page, so each has exactly one page number. Each chunk is embedded together with its section name, and stored in ChromaDB with its document id, page and section.</p>
+<p><i>Backend:</i> ingest.py, search.py.</p>
+
+<h4>Module 4: AI doubt assistant</h4>
+<p>A student’s question is embedded with the query prefix expected by the model. For follow-up questions, the system searches both with the question alone and with the question joined to the earlier questions of the conversation, and keeps the closest results. The eight closest chunks from the subject’s approved documents are given to the AI model with a system prompt that tells it to answer only from these excerpts, to say when they do not cover the question, and to treat the excerpts as study material rather than instructions. With Claude, the excerpts are sent as documents with citations enabled, and every citation is turned into a numbered link to the document and page. With the local model, the excerpts are numbered and the model is asked to write the numbers, which are then checked and turned into the same links. The question is also matched to the closest topic of the subject for analytics. Students can see and reopen earlier conversations and clear them from their history. Each student has a daily limit on AI requests set by the administrator.</p>
+<p><i>Backend:</i> assistant.py, answer.py, claude.py, local_ai.py. <i>Screens:</i> AI assistant (chat), Earlier chats.</p>
+
+<h4>Module 5: Answer feedback</h4>
+<p>Students rate each answer as helpful or not, with an optional comment. Faculty see their subjects’ answers in a review list (waiting for review, rated, or all), write a corrected answer that replaces the AI’s answer for the student, and pin good answers, which then appear to the whole class under Pinned answers. Students see which of their answers were corrected by a teacher.</p>
+<p><i>Backend:</i> assistant.py. <i>Screens:</i> Review answers, Feedback, Pinned answers.</p>
+
+<h4>Module 6: Quiz generator</h4>
+<p>Students create practice quizzes for themselves from a subject, a module or chosen topics. Faculty create examinations with a title, time limit, number of multiple-choice and short-answer questions, an optional module and topics, and an option to follow the style of the subject’s past question papers. The AI writes the questions from the chosen notes in a fixed JSON structure; the system checks every question (four distinct options, the answer being one of them, a known topic) and drops invalid ones. In an examination, each AI-written question waits for the teacher, who approves, edits or rejects it, and can add questions by hand, including the answer key for short answers. The examination can only be published when every question has been decided and at least one is approved.</p>
+<p><i>Backend:</i> quizzes.py, quiz_ai.py. <i>Screens:</i> Quizzes tab, Subject quizzes, Quiz editor.</p>
+
+<h4>Module 7: Online assessment</h4>
+<p>A student starts an examination, which creates an attempt with a deadline. Questions are shown one at a time and each answer is saved as soon as it is given, but only before the deadline. Handing in, or the deadline passing, submits the attempt. Multiple-choice answers are marked immediately. Short answers are marked by the AI when the student opens the result, and again in the background when the teacher closes the examination, so an answer missed while the AI was unavailable is marked later. The AI compares each answer with the teacher’s answer key, gives a score in steps of half a mark and writes one or two sentences of feedback. In Mark answers, the teacher sees every student’s short answers beside the answer key and can mark those the AI has not marked or change the AI’s mark; the AI never overwrites a teacher’s mark. The student sees the score after handing in, and the correct answers, feedback and who marked each answer when the teacher closes the examination.</p>
+<p><i>Backend:</i> quizzes.py, quiz_ai.py. <i>Screens:</i> Exam instructions, Attempt, Result, Mark answers.</p>
+
+<h4>Module 8: Learning analytics</h4>
+<p>Every assistant question and quiz question is linked to a topic, so the system can calculate, for each topic, how often it was asked about and the percentage scored. A topic is weak when the score is below 50%. Examination scores by topic are counted only after the examination is closed, so that they do not reveal answers. Students see their average, best subject, weak topics, subject-wise performance and recent marks. Faculty see class performance by topic, most-asked topics, examination averages and the students with the lowest averages. The HOD sees every subject of the course with its examination average and number of questions, and each teacher’s uploads, quizzes and reviewed answers. The administrator sees usage reports.</p>
+<p><i>Backend:</i> analytics.py. <i>Screens:</i> Progress, Class performance, Department, System.</p>
+
+<h4>Module 9: Notifications</h4>
+<p>The system creates in-app notifications when new material is published (for students of the class), when an examination is published or its results are released, when a teacher marks or corrects an answer, when material needs approval (for the HOD), when a new student registers or forgets a password (for administrators), and when a teacher is assigned a subject. The Alerts tab shows notifications grouped by day with an icon for each kind, a count of unread ones, and a link to the related screen.</p>
+<p><i>Backend:</i> activity.py. <i>Screen:</i> Alerts.</p>
+
+<h4>Module 10: Administration and audit</h4>
+<p>The administrator sets whether the HOD must approve new material, the number of AI requests each student may make per day, and the college e-mail domain (the system refuses a domain that would lock out the administrator). The System tab shows usage figures (students, staff, documents, questions, quizzes) and the audit log, which records actions such as adding accounts, approving registrations, uploading, approving and deleting material, and changing settings.</p>
+<p><i>Backend:</i> courses.py, activity.py, analytics.py. <i>Screen:</i> System.</p>
+
+<h2>Input Design</h2>
+<p>Input design decides how data enters the system so that it is accurate, complete and easy to provide. The following principles were applied:</p>
+<ul>
+  <li><b>Ask only for what is needed.</b> Each form asks for the minimum data; for example, a question to the assistant is a single text field, and the subject is already known from the screen.</li>
+  <li><b>Choose instead of type.</b> Courses, semesters, roles, modules, topics, document types and options are chosen from lists or chips, which prevents spelling mistakes and invalid values.</li>
+  <li><b>Validate on both sides.</b> The app disables the submit button until required fields are filled (for example, a password of at least eight characters), and the server validates every request again with Pydantic models and database constraints.</li>
+  <li><b>Clear error messages.</b> Errors explain what to do, for example “Use a college email address, ending in @college.test” or “This question is out of 4 marks.”</li>
+  <li><b>Safe defaults and confirmation.</b> Destructive actions such as deleting a document or clearing a chat ask for confirmation.</li>
+</ul>
+<table>
+  <caption>Main input forms and their validation</caption>
+  <thead><tr><th style="width:22%">Form</th><th style="width:36%">Fields</th><th>Validation</th></tr></thead>
+  <tr><td>Login</td><td>College e-mail, password</td><td>Domain check; rate limit of 8 failures in 10 minutes; generic error for wrong e-mail or password.</td></tr>
+  <tr><td>Student registration</td><td>Name, college e-mail, register number, password, course, semester</td><td>Domain check; unique e-mail and register number; password 8–200 characters; semester within the course.</td></tr>
+  <tr><td>Add account (admin)</td><td>Role, name, e-mail, first password; course for HOD; register number, course and semester for students</td><td>Role-specific required fields; unique e-mail and register number.</td></tr>
+  <tr><td>Upload material</td><td>File, title, type, module, description</td><td>Teacher of the subject; PDF or DOCX; at most 50 MB; readable text; not password protected.</td></tr>
+  <tr><td>Ask a question</td><td>Question text</td><td>Not empty; subject visible to the student; daily limit.</td></tr>
+  <tr><td>New exam</td><td>Title, minutes, MCQ count, short-answer count, module, topics, past-paper style</td><td>Minutes 1–300; at least one question; topics from the subject.</td></tr>
+  <tr><td>Quiz question</td><td>Question, options, correct option or answer key, marks, topic</td><td>Distinct options with the correct one among them; marks 1–20; draft quizzes only.</td></tr>
+  <tr><td>Mark answer</td><td>Marks, feedback</td><td>0 up to the question’s marks in steps of 0.5; short answers only; feedback up to 2000 characters.</td></tr>
+  <tr><td>Settings</td><td>HOD approval, daily AI limit, college domain</td><td>Limit 1–1000; domain must include the administrator’s own e-mail.</td></tr>
+</table>
+<figure><div class="shots"><div><img src="screens/login.png"><span class="label">Login</span></div><div><img src="screens/register.png"><span class="label">Student registration</span></div><div><img src="screens/admin_people.png"><span class="label">People (administrator)</span></div></div><figcaption>Input screens — login, registration and accounts</figcaption></figure>
+<figure><div class="shots"><div><img src="screens/faculty_marks.png"><span class="label">Mark answers</span></div><div><img src="screens/faculty_topics.png"><span class="label">Topics</span></div><div><img src="screens/admin_teachers.png"><span class="label">Choose teachers</span></div></div><figcaption>Input screens — marking, topics and teaching assignment</figcaption></figure>
+
+<h2>Output Design</h2>
+<p>Output design decides how the results of processing are presented so that each user can understand and act on them quickly. The principles applied were:</p>
+<ul>
+  <li><b>Role-specific home screens.</b> Each role sees its own tabs: students see Subjects, Quizzes, Progress, Alerts and Account; faculty see Subjects, Files, Quizzes, Alerts and Account; the HOD also sees Department; the administrator sees Subjects, People, System, Alerts and Account.</li>
+  <li><b>Answers that show their evidence.</b> Every AI answer carries numbered source links; tapping one shows the document, page and quoted passage, and opens the page.</li>
+  <li><b>Summaries first, details on demand.</b> Progress and performance screens start with an average and highlights, then show subject and topic details that can be expanded.</li>
+  <li><b>Visual cues.</b> Progress bars, colour-coded marks (good, fair, weak), and badges for unread alerts make results easy to scan.</li>
+  <li><b>Consistent look.</b> All screens share the same deep-forest and champagne theme, typography, cards and buttons.</li>
+</ul>
+<figure><div class="shots"><div><img src="screens/student_home.png"><span class="label">Subjects</span></div><div><img src="screens/student_subject.png"><span class="label">Subject page</span></div><div><img src="screens/student_ask.png"><span class="label">Cited AI answer</span></div></div><figcaption>Output screens — student home, subject and AI answer</figcaption></figure>
+<figure><div class="shots"><div><img src="screens/student_document.png"><span class="label">Document viewer</span></div><div><img src="screens/student_result.png"><span class="label">Exam result</span></div><div><img src="screens/student_progress.png"><span class="label">Progress</span></div></div><figcaption>Output screens — material, result and progress</figcaption></figure>
+<figure><div class="shots"><div><img src="screens/faculty_performance.png"><span class="label">Class performance</span></div><div><img src="screens/hod_department.png"><span class="label">Department (HOD)</span></div><div><img src="screens/admin_system.png"><span class="label">System (admin)</span></div></div><figcaption>Output screens — reports for faculty, HOD and administrator</figcaption></figure>
+<figure><div class="shots"><div><img src="screens/student_alerts.png"><span class="label">Alerts</span></div><div><img src="screens/faculty_quiz.png"><span class="label">Exam editor (faculty)</span></div><div><img src="screens/faculty_review.png"><span class="label">Review answers (faculty)</span></div></div><figcaption>Output screens — alerts, exam editor and answer review</figcaption></figure>

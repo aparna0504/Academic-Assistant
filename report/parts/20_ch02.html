@@ -1,0 +1,169 @@
+<h1 class="chapter" data-num="2" data-title="System Analysis">System Analysis</h1>
+
+<h2>Introduction</h2>
+<p>System analysis is the process of studying a problem in detail before designing a solution. It examines how work is done at present, who is involved, what information is used and where the present method fails. From this study, the analyst identifies what the new system must do (functional requirements), how well it must do it (non-functional requirements), and whether building it is technically, operationally and economically possible.</p>
+<p>For this project, analysis started from the everyday experience of students and teachers in a college: how notes are shared, how doubts are cleared, how class tests are conducted and how performance is tracked. The stakeholders identified were the four groups who would use the system — students, faculty, Heads of Department and administrators. Requirements were collected from these stakeholders and from the academic documents they use, and were then organised, prioritised and modelled. The sections below describe the requirement gathering, the existing system and its limitations, the proposed system and its advantages, the feasibility study, and the software engineering paradigm used.</p>
+
+<h3>Requirement gathering techniques</h3>
+<table>
+  <caption>Requirement gathering techniques</caption>
+  <thead><tr><th style="width:28%">Technique</th><th>How it was applied in this project</th></tr></thead>
+  <tr><td>Interviews</td><td>Informal discussions with students and teachers about how study material is shared, how doubts are cleared and how class tests are conducted.</td></tr>
+  <tr><td>Questionnaire</td><td>A short questionnaire for students and faculty about access to notes, difficulty in finding topics, use of AI chatbots and usefulness of practice quizzes (see Annexure).</td></tr>
+  <tr><td>Observation</td><td>Observing how students search through PDF notes in messaging groups before examinations.</td></tr>
+  <tr><td>Document analysis</td><td>Study of the MCA syllabus, lecture notes and previous university question papers, which determined the course–semester–subject–module structure of the system.</td></tr>
+  <tr><td>Literature and product review</td><td>Review of learning management systems, general AI chatbots and published work on Retrieval-Augmented Generation.</td></tr>
+</table>
+
+<h3>Stakeholder requirements</h3>
+<table class="keep">
+  <caption>Stakeholder requirements</caption>
+  <thead><tr><th style="width:22%">Stakeholder</th><th>Requirements</th></tr></thead>
+  <tr><td>Student</td><td>Find notes quickly; ask doubts at any time and get answers that match what is taught; check where an answer came from; practise with quizzes; take class tests on the phone; know which topics need more revision.</td></tr>
+  <tr><td>Faculty</td><td>Share material once and keep it up to date; know what students are asking; correct wrong answers; prepare tests quickly; mark short answers fairly; see which topics the class finds difficult.</td></tr>
+  <tr><td>HOD</td><td>Control what material students receive; see how each subject in the course is performing; see how active each teacher is.</td></tr>
+  <tr><td>Administrator</td><td>Control who can use the system; manage courses, subjects and teaching assignments; control AI usage; keep a record of important actions.</td></tr>
+</table>
+
+<h2>Existing System</h2>
+<p>In the existing system, which is followed in most colleges today, teaching material and assessment are handled mostly by hand and through general-purpose tools:</p>
+<ul>
+  <li>Teachers send notes, slides and question papers as PDF files to class messaging groups or by e-mail. Some colleges also use a learning portal, where files are listed by subject but cannot be searched by content.</li>
+  <li>Students clear doubts by asking the teacher in the next class or in the staff room, by asking classmates, by searching the internet, or by using a general AI chatbot.</li>
+  <li>Class tests are written on paper. The teacher prepares the question paper, conducts the test in class, collects the answer scripts, marks them by hand and enters the marks in a register or spreadsheet.</li>
+  <li>Weak topics are identified from the teacher’s impression in class or after the internal examination results are out.</li>
+  <li>The HOD learns about subject performance from the internal marks lists at the end of the semester.</li>
+</ul>
+
+<h3>Limitations of Existing System</h3>
+<ol>
+  <li><b>No content search:</b> material is stored as separate files; to find one topic a student must open and scroll through many files.</li>
+  <li><b>Material gets lost or outdated:</b> files in messaging groups are buried by new messages, and when a teacher corrects a document the old copy keeps circulating.</li>
+  <li><b>No support outside class hours:</b> doubts that arise during self-study cannot be cleared until the teacher is available.</li>
+  <li><b>Unreliable AI answers:</b> general chatbots are not limited to the syllabus or the teacher’s notes, give no page references, may hallucinate, and teachers cannot see or correct their answers.</li>
+  <li><b>High effort for tests:</b> setting, conducting and marking paper tests is slow and repetitive, so practice tests are rare.</li>
+  <li><b>Delayed feedback:</b> students receive marks days after a test, and get no explanation of what was missing in their answers.</li>
+  <li><b>No learning data:</b> there is no record of which topics students ask about or score low in, so remedial teaching cannot be targeted.</li>
+  <li><b>No department overview:</b> the HOD has no regular view of subject performance or teacher activity.</li>
+  <li><b>No accountability:</b> there is no log of who shared, changed or approved what.</li>
+</ol>
+
+<h2>Proposed System</h2>
+<p>The proposed system is a mobile application, backed by a central server, that brings material, doubt clearing, assessment and analytics into one place for the whole department. Its main parts are:</p>
+<ul>
+  <li><b>Organised material:</b> every document belongs to a subject and, optionally, a syllabus module, and has a type (notes, syllabus or question paper). A new version replaces the old one for students, while earlier versions are kept and can be restored. When the college requires it, the HOD approves material before students see it.</li>
+  <li><b>Document processing pipeline:</b> on upload, the server converts Word files to PDF, extracts and cleans the text of every page, splits it into chunks along the document’s headings without crossing pages, embeds each chunk with a pretrained model and stores the vectors in ChromaDB.</li>
+  <li><b>RAG doubt assistant:</b> a student’s question is embedded, the closest chunks of that subject’s approved notes are retrieved, and the language model writes an answer only from them, with citations that link to the exact page. Follow-up questions use the earlier conversation to understand what the student means.</li>
+  <li><b>Feedback loop:</b> students rate answers as helpful or not and add comments; teachers review answers, write corrections and pin good answers for the whole class.</li>
+  <li><b>Quiz generation and online assessment:</b> students make practice quizzes for themselves. Teachers generate examination questions from chosen modules or topics, optionally in the style of past papers, approve each one, add their own, set a time limit and publish. Students take the examination on the phone; time running out submits it automatically. Multiple-choice answers are marked at once; short answers are marked by AI against the teacher’s answer key, and the teacher can mark or change any of them.</li>
+  <li><b>Learning analytics:</b> scores and questions are linked to topics, so the system shows each student’s weak topics, each class’s performance by topic, and department-wide reports.</li>
+  <li><b>Notifications, settings and audit:</b> students and staff are alerted about new material, examinations, results and approvals; the administrator controls the college e-mail domain, approval rules and AI usage limits, and every important action is logged.</li>
+</ul>
+
+<h3>Advantages of the Proposed System</h3>
+<ol>
+  <li>Students get answers at any time that are based on their own college material, with the document and page shown, so they can trust and verify them.</li>
+  <li>The assistant refuses to answer from outside the notes, which reduces hallucination and keeps students within the syllabus.</li>
+  <li>All material is organised by course, semester, subject and module, is searchable by meaning, and always shows the latest approved version.</li>
+  <li>Teachers can see and correct what the assistant told students, and pinned answers help the whole class.</li>
+  <li>Preparing an examination takes minutes instead of hours; teachers stay in control by approving every question.</li>
+  <li>Marking is immediate for multiple-choice questions and assisted for short answers, and students receive feedback on what was missing.</li>
+  <li>Weak topics are identified continuously from real data, which supports targeted remedial teaching.</li>
+  <li>The HOD and administrator get reports that were not available before, and an audit log records important actions.</li>
+  <li>One application serves all four roles on Android, iOS and the web, which reduces training and maintenance.</li>
+  <li>The system can run entirely on college hardware with a free local AI model, or use a more capable cloud model when the college chooses to.</li>
+</ol>
+
+<h3>Functional requirements</h3>
+<table>
+  <caption>Functional requirements</caption>
+  <thead><tr><th style="width:10%">ID</th><th>Requirement</th><th style="width:22%">Module</th></tr></thead>
+  <tr><td>FR01</td><td>The system shall allow users to log in securely with their college e-mail address and password.</td><td>User management</td></tr>
+  <tr><td>FR02</td><td>The administrator shall manage users, roles, courses, subjects and teaching assignments, and approve student registrations.</td><td>User management</td></tr>
+  <tr><td>FR03</td><td>Faculty shall upload PDF and DOCX documents for the subjects they teach.</td><td>Document management</td></tr>
+  <tr><td>FR04</td><td>The system shall extract, clean and chunk the text of uploaded documents.</td><td>Ingestion</td></tr>
+  <tr><td>FR05</td><td>The system shall generate embeddings and store them in a vector database.</td><td>Ingestion</td></tr>
+  <tr><td>FR06</td><td>Students shall ask academic questions through the AI assistant.</td><td>AI assistant</td></tr>
+  <tr><td>FR07</td><td>The system shall generate answers with references to the source document and page.</td><td>AI assistant</td></tr>
+  <tr><td>FR08</td><td>Students shall give feedback on AI answers; faculty shall correct and pin answers.</td><td>Answer feedback</td></tr>
+  <tr><td>FR09</td><td>Faculty shall generate quizzes with AI and approve each question.</td><td>Quiz generator</td></tr>
+  <tr><td>FR10</td><td>Students shall take timed online assessments.</td><td>Online assessment</td></tr>
+  <tr><td>FR11</td><td>The system shall mark eligible answers automatically, assist marking of short answers, and store scores.</td><td>Online assessment</td></tr>
+  <tr><td>FR12</td><td>The system shall generate learning analytics for students, faculty and the HOD.</td><td>Learning analytics</td></tr>
+  <tr><td>FR13</td><td>The system shall send academic notifications.</td><td>Notifications</td></tr>
+  <tr><td>FR14</td><td>The administrator shall view audit logs and usage reports.</td><td>Administration</td></tr>
+</table>
+
+<h3>Non-functional requirements</h3>
+<table>
+  <caption>Non-functional requirements</caption>
+  <thead><tr><th style="width:24%">Requirement</th><th>How the system meets it</th></tr></thead>
+  <tr><td>Performance</td><td>Screens other than AI answers load within about a second on a local network; vector search over thousands of chunks takes milliseconds; long AI answers are streamed so they are not cut off by request time limits.</td></tr>
+  <tr><td>Security</td><td>Salted scrypt password hashes, hashed session tokens, rate-limited login, college e-mail restriction, role-based access to every endpoint, and AI prompts that treat notes and student answers as data, not instructions.</td></tr>
+  <tr><td>Reliability</td><td>Database transactions commit or roll back as a whole; documents missing from the vector store are processed again at start-up; AI failures are reported with a clear message instead of a crash.</td></tr>
+  <tr><td>Usability</td><td>Plain language, one screen per task, role-specific tabs, and large touch targets; the same app works on phones and in a browser.</td></tr>
+  <tr><td>Scalability</td><td>The stateless API can run as several processes; PostgreSQL and ChromaDB handle many thousands of rows and vectors.</td></tr>
+  <tr><td>Maintainability</td><td>One backend file per module, plain SQL, small React components, and automated tests that run in seconds.</td></tr>
+  <tr><td>Answer grounding</td><td>Answers are written only from retrieved passages, every cited passage links to its page, and the assistant says when the notes do not cover a question.</td></tr>
+</table>
+
+<h2>Feasibility Study</h2>
+<p>A feasibility study checks whether the proposed system can and should be built, before significant resources are committed. Three aspects were studied: technical, operational and economic feasibility.</p>
+
+<h3>Technical Feasibility</h3>
+<p>Technical feasibility asks whether the required technology exists, is mature, and is within the skills of the developer. Every component of the proposed system is built on mature, well-documented and freely available technology:</p>
+<ul>
+  <li><b>React Native with Expo</b> builds one JavaScript code base for Android, iOS and the web, and Expo Go lets the app run on a real phone during development without a store release.</li>
+  <li><b>Python with FastAPI</b> is widely used for AI back ends; it validates requests automatically and produces interactive API documentation.</li>
+  <li><b>PostgreSQL</b> is a reliable open-source relational database with support for JSON columns, constraints and transactions.</li>
+  <li><b>PyMuPDF</b> reads text, fonts and layout from PDF files and converts Word files to PDF.</li>
+  <li><b>fastembed</b> runs the pretrained <i>BAAI/bge-small-en-v1.5</i> embedding model on an ordinary CPU, without a GPU.</li>
+  <li><b>ChromaDB</b> stores vectors on disk and performs approximate nearest-neighbour search with metadata filters.</li>
+  <li><b>Claude</b> through the Anthropic API provides high-quality answers with built-in citations and structured JSON output; <b>Ollama</b> runs a smaller open model on the same computer when no internet or API key is available.</li>
+</ul>
+<p>The whole system runs on an ordinary laptop with 8 GB of memory, which was confirmed during development. The technologies are within the scope of the MCA curriculum (programming, databases, software engineering, web and mobile development) and the developer learned the RAG-specific parts during the project. The project is therefore technically feasible.</p>
+
+<h3>Operational Feasibility</h3>
+<p>Operational feasibility asks whether the system will be used and will work in the real environment. The system fits the existing way a college works: the course–semester–subject–module structure follows the university syllabus, teachers continue to prepare their own notes and remain in control of examination questions and marks, and the HOD keeps control of material when approval is switched on. Students already use smartphones and AI chatbots daily, so a mobile app with a chat-style assistant needs little training. Each role sees only the screens it needs, written in plain language. The administrator can limit AI usage per student per day to control cost. Because teachers can review and correct AI answers, the system supports rather than replaces them, which makes it acceptable to faculty. The system is therefore operationally feasible.</p>
+
+<h3>Economic Feasibility</h3>
+<p>Economic feasibility compares the cost of building and running the system with its benefits. All development tools and libraries used are free and open source: Expo, React Native, Python, FastAPI, PostgreSQL, PyMuPDF, fastembed, ChromaDB and Ollama. Development was done on an existing laptop. The only running cost that may arise is the use of a cloud AI model, which is charged per use; this is controlled by the daily request limit, and can be avoided completely by using the free local model. Hosting can use an existing college server. On the benefit side, the system saves teacher time in preparing and marking tests, gives students round-the-clock help, and provides analytics that would otherwise require manual effort. A detailed cost estimate using the COCOMO model is given in Chapter 10. The system is therefore economically feasible.</p>
+
+<h2>Software Engineering Paradigm Applied</h2>
+<p>A software process model defines the order of activities in a project and how the project moves from one stage to the next. The <b>Incremental Process Model</b> was chosen for this project.</p>
+<p>In the incremental model, the overall requirements and architecture are defined first. The system is then built and delivered in a series of increments. Each increment goes through design, coding and testing, and adds a group of related features to a product that already works. Later increments build on earlier ones, and feedback from each increment can change the plan for the next.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    A[Requirement analysis] --> B[Overall system design]
+    B --> C["Increment 1: User, course and document management"]
+    C --> C2[Design, code and test]
+    C2 --> D["Increment 2: Document processing and RAG assistant"]
+    D --> D2[Design, code and test]
+    D2 --> E["Increment 3: Answer feedback and quiz generation"]
+    E --> E2[Design, code and test]
+    E2 --> F["Increment 4: Online assessment and learning analytics"]
+    F --> F2[Design, code and test]
+    F2 --> G["Increment 5: Notifications, administration and audit"]
+    G --> H[Integration and system testing]
+    H --> I[Deployment]
+    I --> J[Maintenance]
+</pre>
+<figcaption>Incremental process model followed in the project</figcaption>
+</figure>
+<p>The incremental model suited this project for the following reasons:</p>
+<ol>
+  <li>The system has ten interrelated modules and several technologies (mobile app, API, relational database, vector database and AI models). Building them all at once would have been risky; building them in increments let each part be tested before the next was added.</li>
+  <li>The most uncertain part — whether RAG over college notes would give good, cited answers on an ordinary laptop — was built early, in Increment 2, so problems could be found while there was time to solve them.</li>
+  <li>A working product existed from the end of Increment 1, which could be shown to the guide for feedback at every review.</li>
+  <li>Requirements that came up during development, such as faculty marking of short answers and restricting accounts to the college e-mail domain, could be added in later increments without disturbing earlier work.</li>
+</ol>
+<table>
+  <caption>Increments of the project</caption>
+  <thead><tr><th style="width:16%">Increment</th><th>Modules</th><th>Deliverable</th></tr></thead>
+  <tr><td>1</td><td>User and course management; Document management</td><td>Login, roles, courses, subjects, teaching assignment; upload, versions, approval, viewing</td></tr>
+  <tr><td>2</td><td>Ingestion and embedding; AI doubt assistant</td><td>Processing pipeline, vector search, cited answers, conversations</td></tr>
+  <tr><td>3</td><td>Answer feedback; Quiz generator</td><td>Ratings, corrections, pinned answers; AI-written questions with approval</td></tr>
+  <tr><td>4</td><td>Online assessment; Learning analytics</td><td>Timed examinations, automatic and AI marking, faculty marking; progress and performance reports</td></tr>
+  <tr><td>5</td><td>Notifications; Administration and audit</td><td>Alerts, settings, usage reports, audit log</td></tr>
+</table>

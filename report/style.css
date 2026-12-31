@@ -1,0 +1,87 @@
+/* Project report: Times New Roman 12 pt, headings 14 pt bold, subheadings 12 pt bold. */
+@page { size: A4; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #000; margin: 0; }
+p { text-align: justify; margin: 0 0 8pt; }
+li { text-align: justify; margin-bottom: 3pt; }
+ul, ol { margin: 0 0 8pt; padding-left: 22pt; }
+
+h1, h2, h3, h4 { position: relative; page-break-after: avoid; break-after: avoid; }
+h1 { font-size: 14pt; font-weight: bold; text-align: center; text-transform: uppercase; margin: 0 0 18pt; }
+h1.chapter { break-before: page; padding-top: 30pt; }
+h1.chapter .num { display: block; margin-bottom: 6pt; }
+h1.plain { break-before: page; }
+h2 { font-size: 14pt; font-weight: bold; margin: 16pt 0 6pt; }
+h3 { font-size: 12pt; font-weight: bold; margin: 12pt 0 4pt; }
+h4 { font-size: 12pt; font-weight: bold; font-style: italic; margin: 10pt 0 4pt; }
+.marker { position: absolute; left: 0; top: 0; font-size: 2px; color: #fff; line-height: 1; }
+
+figure { margin: 10pt 0 12pt; text-align: center; break-inside: avoid; page-break-inside: avoid; position: relative; }
+figure svg { max-width: 100% !important; height: auto; max-height: 205mm; }
+figure.small svg { max-height: 120mm; }
+figure.medium svg { max-height: 160mm; }
+figcaption, caption { font-size: 12pt; font-weight: bold; text-align: center; margin-top: 6pt; caption-side: bottom; }
+caption { caption-side: top; margin: 0 0 4pt; }
+.mermaid { margin: 0 auto; }
+
+table { border-collapse: collapse; width: 100%; margin: 8pt 0 12pt; font-size: 10.5pt; line-height: 1.28; position: relative; }
+th, td { border: 0.75pt solid #000; padding: 3pt 5pt; vertical-align: top; text-align: left; }
+th { background: #e8e8e8; font-weight: bold; }
+tr { break-inside: avoid; page-break-inside: avoid; }
+thead { display: table-header-group; }
+td.c, th.c { text-align: center; }
+
+pre.code { font-family: Menlo, 'Courier New', monospace; font-size: 8.6pt; line-height: 1.32; background: #f6f6f6;
+  border: 0.5pt solid #bbb; padding: 6pt 8pt; white-space: pre-wrap; word-break: break-word; margin: 4pt 0 10pt; text-align: left; }
+.codetitle { font-weight: bold; margin: 10pt 0 2pt; font-size: 11pt; }
+code { font-family: Menlo, 'Courier New', monospace; font-size: 10pt; }
+
+.shots { display: flex; justify-content: center; gap: 7mm; flex-wrap: nowrap; }
+.shots > div { width: 46mm; text-align: center; font-size: 11pt; }
+.shots img { width: 46mm; border: 0.5pt solid #999; }
+.shots .label { display: block; margin-top: 3pt; font-style: italic; }
+
+.toc { font-size: 12pt; line-height: 1.22; }
+.toc .row { display: flex; align-items: baseline; }
+.toc .row .t { flex: 0 1 auto; }
+.toc .row .dots { flex: 1; border-bottom: 1pt dotted #000; margin: 0 4pt; transform: translateY(-3pt); }
+.toc .row .p { flex: 0 0 auto; min-width: 18pt; text-align: right; }
+.toc .l1 { font-weight: bold; margin-top: 4pt; }
+.toc .l2 { padding-left: 18pt; }
+.toc .l3 { padding-left: 40pt; }
+
+.center { text-align: center; }
+.note { border: 0.75pt solid #000; padding: 6pt 9pt; margin: 8pt 0; }
+.pagebreak { break-before: page; }
+.keep { break-inside: avoid; }
+
+/* Front matter */
+.cert { break-before: page; text-align: center; height: 245mm; display: flex; flex-direction: column; }
+.cert:first-child { break-before: auto; }
+.cert .college { font-weight: bold; font-size: 14pt; text-transform: uppercase; }
+.cert .addr { font-size: 12pt; }
+.emblem { width: 28mm; height: 28mm; border: 1pt dashed #555; border-radius: 50%; margin: 10pt auto; display: flex;
+  align-items: center; justify-content: center; font-size: 9pt; color: #555; }
+.cert h1 { margin: 16pt 0 14pt; text-decoration: underline; }
+.cert p { text-align: justify; line-height: 1.9; }
+.cert .title { font-weight: bold; font-size: 14pt; }
+.sign { display: flex; justify-content: space-between; margin-top: auto; padding-bottom: 20mm; text-align: center; font-weight: bold; }
+.sign.left { justify-content: flex-start; }
+.sign.right { justify-content: flex-end; }
+.ph { background: #fff2a8; }
+
+.cover { height: 247mm; background: #14213d; color: #fff; text-align: center; display: flex; flex-direction: column;
+  align-items: center; padding: 18mm 14mm; box-sizing: border-box; border: 3pt double #d4af37; }
+.cover .small { font-size: 13pt; line-height: 1.6; }
+.cover .ptitle { font-size: 19pt; font-weight: bold; line-height: 1.35; margin: 14pt 0; color: #f3e3b0; }
+.cover .emblem { border-color: #d4af37; color: #d4af37; margin: 16pt auto; }
+.cover .who { font-size: 14pt; font-weight: bold; }
+.cover .ph { background: transparent; color: #ffe27a; }
+
+#lof, #lot { line-height: 1.12; }
+
+table.gantt th.wk { padding: 3pt 0; width: 3.4%; font-size: 9.5pt; }
+table.gantt td.wk { padding: 0; border-color: #999; }
+table.gantt td.on { background: #c9b27c; }
+table.gantt td.crit { background: #1f4d3a; }
+table.gantt td { vertical-align: middle; }

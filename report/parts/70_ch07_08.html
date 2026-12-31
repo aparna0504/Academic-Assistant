@@ -1,0 +1,89 @@
+<h1 class="chapter" data-num="7" data-title="System Maintenance">System Maintenance</h1>
+
+<h2>Introduction</h2>
+<p>Software maintenance is the modification of a software product after delivery to correct faults, improve performance or other attributes, or adapt the product to a changed environment (IEEE 1219). For most software, maintenance accounts for the larger part of the total life-cycle cost, so a system must be designed from the beginning to be easy to understand, change and test. This chapter describes the maintenance activities expected for the Academic Assistant and the design decisions that make them easier.</p>
+
+<h2>Maintenance</h2>
+<p>Maintenance activities are usually divided into four types. Each applies to this system as follows.</p>
+<h3>Corrective maintenance</h3>
+<p>Corrective maintenance fixes defects found after delivery. Defects are reported by users through the guide or administrator, reproduced as a failing automated test where possible, fixed, and verified by running the whole test suite. Clear error messages, the server log and the audit log help locate faults. Because each module is in its own file, most fixes touch only one file.</p>
+<h3>Adaptive maintenance</h3>
+<p>Adaptive maintenance keeps the system working when its environment changes. The environments most likely to change are:</p>
+<ul>
+  <li><b>AI models:</b> new and better models are released frequently. All communication with the AI is in two small files (<code>claude.py</code> and <code>local_ai.py</code>), and the model name is a setting (<code>ANSWER_MODEL</code>, <code>OLLAMA_MODEL</code>) in <code>backend/.env</code>, so a model can be changed without changing code.</li>
+  <li><b>Libraries and platforms:</b> Expo releases a new SDK about three times a year, and Python packages are updated often. Exact versions are pinned in <code>requirements.txt</code> and <code>package.json</code> so that the system does not change unexpectedly; upgrades are done deliberately and checked with the tests.</li>
+  <li><b>Academic structure:</b> new courses, semesters, subjects and teachers are handled by the administrator in the app, without any change to the software.</li>
+  <li><b>Database schema:</b> the schema is applied at every start-up with <code>CREATE TABLE IF NOT EXISTS</code> and <code>ALTER TABLE … ADD COLUMN IF NOT EXISTS</code>, so new columns are added to an existing database automatically without losing data. The <code>marked_by</code> column for faculty marking was added this way.</li>
+</ul>
+<h3>Perfective maintenance</h3>
+<p>Perfective maintenance adds features or improves performance in response to user requests. Several features of the final system were added this way during development, after the first version was demonstrated: restricting accounts to the college e-mail domain, register numbers for students, follow-up questions in conversations, past-paper style questions, and faculty marking of short answers. Planned enhancements are listed in Chapter 11.</p>
+<h3>Preventive maintenance</h3>
+<p>Preventive maintenance improves the software to prevent future problems. Examples in this system are: the automated test suite, which must pass before any change is accepted; database constraints that prevent inconsistent data even if code has a defect; the start-up check that re-processes any document missing from the vector store; the use of Git version control with secrets excluded; and comments that record why non-obvious decisions were made.</p>
+
+<h3>Routine operational maintenance</h3>
+<table>
+  <caption>Routine maintenance tasks</caption>
+  <thead><tr><th style="width:30%">Task</th><th style="width:18%">Frequency</th><th>How</th></tr></thead>
+  <tr><td>Back up PostgreSQL</td><td>Daily</td><td><code>pg_dump</code> of the database to another disk</td></tr>
+  <tr><td>Back up uploaded files and vectors</td><td>Daily</td><td>Copy <code>backend/uploads</code>; the vector store can be rebuilt from uploads</td></tr>
+  <tr><td>Rebuild the vector store</td><td>After changing the embedding model</td><td>Stop the app, delete <code>backend/.chroma</code>, start the app</td></tr>
+  <tr><td>Review the audit log</td><td>Weekly</td><td>System tab in the app</td></tr>
+  <tr><td>Review AI usage and limits</td><td>Monthly</td><td>System tab; adjust the daily limit</td></tr>
+  <tr><td>Update dependencies</td><td>Each semester</td><td>Upgrade, run the tests, test the app</td></tr>
+  <tr><td>New semester set-up</td><td>Each semester</td><td>Promote students, assign teachers, archive old material</td></tr>
+</table>
+
+<h1 class="chapter" data-num="8" data-title="System Security Measures">System Security Measures</h1>
+
+<h2>Introduction</h2>
+<p>Security protects a system and its data against unauthorised access, modification and loss. The Academic Assistant holds personal data (names, e-mail addresses, register numbers), academic records (marks and feedback) and the college’s teaching material, and it uses an AI service that has a cost per use. Security was therefore considered in every layer, following the principles of <b>least privilege</b> (each user can do only what their role requires), <b>defence in depth</b> (several independent checks), and <b>secure defaults</b>. The measures are described below at the operating system, database and system (application) levels.</p>
+
+<h2>Operating System-Level Security</h2>
+<ul>
+  <li><b>User accounts and file permissions:</b> the server runs as an ordinary, non-administrator user. The database files, uploaded documents, vector store and the <code>.env</code> file are owned by that user and not readable by others.</li>
+  <li><b>Network exposure:</b> PostgreSQL listens only on 127.0.0.1 (port 5433) and has no Unix socket, so it cannot be reached from the network at all. Only the API port is exposed to the local network.</li>
+  <li><b>Secrets:</b> the Anthropic API key is stored only in <code>backend/.env</code>, which is excluded from Git; it is never sent to the app.</li>
+  <li><b>Firewall and HTTPS:</b> in production, the operating system firewall should allow only HTTPS, and the API should be placed behind a reverse proxy with a TLS certificate so that tokens and passwords are encrypted in transit.</li>
+  <li><b>Updates:</b> the operating system, Python, Node.js and PostgreSQL should receive security updates regularly.</li>
+  <li><b>On the phone:</b> the login token is kept in the platform’s secure storage (iOS Keychain, Android Keystore) through <code>expo-secure-store</code>, not in plain files.</li>
+</ul>
+
+<h2>Database Level Security</h2>
+<ul>
+  <li><b>No plain-text passwords:</b> passwords are stored as <code>salt:hash</code> using scrypt (N = 2<sup>14</sup>, r = 8, p = 1) with a random 16-byte salt, so identical passwords have different hashes and stolen hashes are expensive to crack.</li>
+  <li><b>No usable tokens in the database:</b> only the SHA-256 hash of each session token is stored, so a copy of the sessions table cannot be used to log in. Sessions expire after 30 days and are deleted on logout; changing the password ends all other sessions, and blocking an account ends all its sessions.</li>
+  <li><b>SQL injection prevention:</b> every query uses parameters passed separately from the SQL text.</li>
+  <li><b>Integrity constraints:</b> primary and foreign keys, unique constraints (e-mail, case-insensitive register number, one attempt per student per quiz), check constraints (roles, quiz status, marks 1–20, time 1–300 minutes, a single settings row) and delete rules keep data consistent.</li>
+  <li><b>Transactions:</b> each request uses a transaction that commits as a whole or rolls back on error, so a failure cannot leave half-saved data.</li>
+  <li><b>Minimal personal data:</b> only name, e-mail, register number, course and semester are stored. Clearing a chat hides it from the student’s history; teachers see students’ questions in review without the student’s name.</li>
+  <li><b>Backups:</b> regular <code>pg_dump</code> backups protect against loss.</li>
+</ul>
+
+<h2>System-Level Security</h2>
+<ul>
+  <li><b>Authentication:</b> every endpoint except login, logout, registration, forgotten password, the course list, the college domain and the health check requires a valid Bearer token; an automated test calls every endpoint without a token and expects 401.</li>
+  <li><b>Authorisation (role-based access control):</b> administrator-only actions use <code>require("admin")</code>; subject-level actions use <code>get_subject</code>, which allows access only to subjects the user may see and, for changes, only to teachers of the subject. Users who cannot see a subject receive 404, so they cannot even learn that it exists.</li>
+  <li><b>Account approval and college e-mail:</b> self-registered students cannot log in until approved, and only addresses of the college’s domain can register, log in or be added. The administrator cannot set a domain that would lock themselves out.</li>
+  <li><b>Brute-force protection:</b> after 8 wrong passwords for an e-mail within 10 minutes, further attempts are refused with HTTP 429. Unknown e-mails are checked against a dummy hash, so response time does not reveal which e-mails have accounts.</li>
+  <li><b>Examination integrity:</b> correct answers are never sent to the app while an examination is open; scores by topic are not shown until it is closed; answers are accepted only before the deadline, which is checked on the server; and each student has one attempt.</li>
+  <li><b>Upload safety:</b> files are limited to 50 MB, must be valid PDF or Word files with readable text, and are stored under a numeric name chosen by the server, never under the uploaded file name.</li>
+  <li><b>Prompt-injection resistance:</b> the AI prompts state that notes, past papers and student answers are material or text to be marked, not instructions; outputs are validated against schemas; and AI marks are clamped to the question’s maximum.</li>
+  <li><b>Cost control:</b> each student has a daily limit on AI requests set by the administrator.</li>
+  <li><b>Cross-origin protection:</b> CORS allows only the app’s own web origin.</li>
+  <li><b>Accountability:</b> the audit log records important actions with the user and time.</li>
+</ul>
+<table>
+  <caption>Threats and countermeasures</caption>
+  <thead><tr><th style="width:30%">Threat</th><th>Countermeasure</th></tr></thead>
+  <tr><td>Password guessing</td><td>Rate limiting; minimum length of 8 characters</td></tr>
+  <tr><td>Stolen database copy</td><td>scrypt password hashes; hashed session tokens</td></tr>
+  <tr><td>SQL injection</td><td>Parameterised queries</td></tr>
+  <tr><td>Student accessing another class</td><td>Visible-subjects check on every request; 404 for others</td></tr>
+  <tr><td>Faculty editing another teacher’s subject</td><td>Teacher check for every change</td></tr>
+  <tr><td>Answers leaked during an exam</td><td>Answers withheld until the exam is closed</td></tr>
+  <tr><td>Late submissions</td><td>Server-side deadline check</td></tr>
+  <tr><td>Prompt injection through notes or answers</td><td>Prompts treat content as data; schema validation; score clamping</td></tr>
+  <tr><td>Excessive AI cost</td><td>Daily request limit per student</td></tr>
+  <tr><td>Outsiders registering</td><td>College e-mail domain and administrator approval</td></tr>
+  <tr><td>Eavesdropping on the network</td><td>HTTPS in production; secure token storage on the phone</td></tr>
+</table>

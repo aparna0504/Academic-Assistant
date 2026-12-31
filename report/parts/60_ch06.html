@@ -1,0 +1,105 @@
+<h1 class="chapter" data-num="6" data-title="System Testing">System Testing</h1>
+
+<h2>Introduction</h2>
+<p>Testing is the process of executing a program with the intention of finding errors. A good test is one that has a high chance of finding an error not yet discovered; a successful test is one that finds it. Testing cannot prove that software is free of defects, but systematic testing at several levels greatly increases confidence that it behaves as required.</p>
+<p>Testing in this project was carried out at four levels, each building on the one before:</p>
+<ol>
+  <li><b>Unit testing</b> of individual functions and endpoints (Section 5.4).</li>
+  <li><b>Integration testing</b> of the modules working together: app with API, API with PostgreSQL, the pipeline with ChromaDB and the embedding model, and the AI layer.</li>
+  <li><b>System testing</b> of the complete system against the requirements, by using the mobile app as each role.</li>
+  <li><b>Acceptance testing</b>, in which the system was demonstrated to the project guide at the end of each increment and changes were made from the feedback.</li>
+</ol>
+<p>Both <b>black-box</b> techniques (equivalence partitioning and boundary-value analysis, for example marks of 0, 2.5, 4 and 5 on a 4-mark question) and <b>white-box</b> techniques (covering each branch of access checks and of the chunking algorithm) were used.</p>
+<table>
+  <caption>Testing levels and techniques</caption>
+  <thead><tr><th style="width:20%">Level</th><th style="width:30%">What is tested</th><th>How</th></tr></thead>
+  <tr><td>Unit</td><td>Functions and single endpoints</td><td>pytest, fakes for the AI, separate test database</td></tr>
+  <tr><td>Integration</td><td>Modules and external components together</td><td>pytest scenarios across modules; real PostgreSQL, ChromaDB and embedding model</td></tr>
+  <tr><td>System</td><td>Whole system against requirements</td><td>Manual test cases in the app on the iPhone simulator and in the browser</td></tr>
+  <tr><td>Acceptance</td><td>Fitness for use</td><td>Demonstrations to the guide; feedback incorporated</td></tr>
+</table>
+
+<h2>Integration Testing</h2>
+<p>Integration testing checks that modules which work correctly on their own also work correctly together, by testing the interfaces between them. An <b>incremental (bottom-up)</b> strategy was used, matching the process model: lower-level modules such as the database layer, authentication and the ingestion pipeline were completed and tested first, and higher-level modules were added and tested on top of them in each increment.</p>
+<ul>
+  <li><b>Increment 1:</b> authentication with the database (sessions, roles); courses and subjects with authentication (only the administrator can create subjects); documents with the file store and approval.</li>
+  <li><b>Increment 2:</b> documents with ingestion and ChromaDB — an uploaded file becomes chunks that search returns with the right page; the assistant with search and the AI layer — citations become correct page links.</li>
+  <li><b>Increment 3:</b> the assistant with feedback — a rated answer appears in the teacher’s review list; the quiz generator with search and the AI — only the chosen module’s notes are sent.</li>
+  <li><b>Increment 4:</b> the quiz generator with online assessment — only approved questions reach students; assessment with analytics — closed examination scores appear in student progress, class performance, the department report and the system report.</li>
+  <li><b>Increment 5:</b> every module with notifications and the audit log.</li>
+</ul>
+<p>Many of the automated tests listed in Tables 5.4 and 5.5 are integration tests in this sense: for example, UT20 uploads documents, approves them, restores an earlier version and then asks the assistant, checking that the answer cites the restored version — a path through the document, ingestion, search and assistant modules. UT26 follows an examination from draft to analytics for every role.</p>
+<table>
+  <caption>Integration test cases</caption>
+  <thead><tr><th style="width:7%">ID</th><th style="width:24%">Modules</th><th>Scenario</th><th>Expected result</th><th style="width:8%">Result</th></tr></thead>
+  <tr><td>IT01</td><td>App ↔ API ↔ DB</td><td>Log in from the app; reopen the app</td><td>Token stored securely; user still logged in</td><td>Pass</td></tr>
+  <tr><td>IT02</td><td>Courses ↔ Auth</td><td>Faculty and HOD try to create a subject</td><td>Refused with “Your account can’t do this.”</td><td>Pass</td></tr>
+  <tr><td>IT03</td><td>Courses ↔ Visible subjects</td><td>Admin assigns a subject to a new faculty member</td><td>The subject appears in that faculty member’s list</td><td>Pass</td></tr>
+  <tr><td>IT04</td><td>Documents ↔ Ingestion ↔ ChromaDB</td><td>Upload a PDF; ask a question on its content</td><td>Answer cites the new document and correct page</td><td>Pass</td></tr>
+  <tr><td>IT05</td><td>Documents ↔ Approval ↔ Search</td><td>Upload with approval on; ask before and after approval</td><td>Document used only after approval</td><td>Pass</td></tr>
+  <tr><td>IT06</td><td>Assistant ↔ AI layer</td><td>Answer with the local model, and with the Claude path using a simulated reply</td><td>Same answer format and source links</td><td>Pass</td></tr>
+  <tr><td>IT07</td><td>Assistant ↔ Feedback ↔ Review</td><td>Student rates “not helpful” with a comment</td><td>Appears in faculty Review list</td><td>Pass</td></tr>
+  <tr><td>IT08</td><td>Quiz generator ↔ Search ↔ AI</td><td>Generate for module 2</td><td>Only module 2 notes used</td><td>Pass</td></tr>
+  <tr><td>IT09</td><td>Quiz generator ↔ Assessment</td><td>Reject questions, publish, start</td><td>Student sees approved questions only</td><td>Pass</td></tr>
+  <tr><td>IT10</td><td>Assessment ↔ AI marking ↔ Faculty marking</td><td>AI marks, teacher changes, exam closes</td><td>Teacher’s mark kept; result updated</td><td>Pass</td></tr>
+  <tr><td>IT11</td><td>Assessment ↔ Analytics</td><td>Close an examination</td><td>Scores in progress, class, department and system reports</td><td>Pass</td></tr>
+  <tr><td>IT12</td><td>All ↔ Notifications</td><td>Publish material, exam, results; mark an answer</td><td>Alerts to the right users with working links</td><td>Pass</td></tr>
+</table>
+
+<h2>System Testing</h2>
+<p>System testing evaluates the complete, integrated system against its requirements. It was carried out by running the whole system with <code>./start.sh</code> — PostgreSQL, the API, the embedding model, the local AI model and the Expo server — and using the app as a real user of each role, on the iPhone 17 simulator through Expo Go and in a web browser at phone size. Demonstration data created by the seed script was used, together with new data created during testing: a new student account, a new faculty account, an uploaded document on database transactions, and an examination built from it.</p>
+<p>Besides functional testing, the following kinds of system testing were carried out:</p>
+<ul>
+  <li><b>Security testing:</b> every endpoint was called without a token (expecting 401) and as each wrong role (expecting 403 or 404); login rate limiting and college e-mail restriction were checked.</li>
+  <li><b>Recovery testing:</b> the AI was made unavailable (no key, local model stopped) to confirm the assistant still shows the closest passages and that unmarked short answers are marked later; the vector store was deleted to confirm documents are processed again at start-up.</li>
+  <li><b>Usability testing:</b> each screen was checked for clear wording, readable colours in the new theme and reachable controls on a phone-sized screen.</li>
+  <li><b>Compatibility testing:</b> the app was run on iOS (simulator) and in Chrome and Safari.</li>
+</ul>
+
+<h3>Test Plan &amp; Test Cases</h3>
+<table>
+  <caption>System test plan</caption>
+  <tr><th style="width:24%">Objective</th><td>Verify that the complete system meets functional requirements FR01–FR14 and the non-functional requirements.</td></tr>
+  <tr><th>Scope</th><td>All four roles and all ten modules through the mobile app.</td></tr>
+  <tr><th>Environment</th><td>MacBook (Apple M-series, 8 GB); macOS; iPhone 17 simulator with Expo Go; Chrome; PostgreSQL 18; local model qwen2.5:3b through Ollama.</td></tr>
+  <tr><th>Test data</th><td>Seeded MCA course with six subjects; one account per role; new accounts and a test PDF created during testing.</td></tr>
+  <tr><th>Pass criteria</th><td>Actual result matches expected result; no crash or unhandled error.</td></tr>
+  <tr><th>Deliverables</th><td>Test cases with results (below); defects logged and fixed.</td></tr>
+</table>
+<table>
+  <caption>System test cases — accounts and material</caption>
+  <thead><tr><th style="width:7%">ID</th><th style="width:22%">Test case</th><th>Steps</th><th>Expected result</th><th style="width:8%">Result</th></tr></thead>
+  <tr><td>ST01</td><td>Login as each role</td><td>Log in as student, faculty, HOD and administrator</td><td>Each sees its own tabs and home screen</td><td>Pass</td></tr>
+  <tr><td>ST02</td><td>Wrong password</td><td>Log in with a wrong password</td><td>“Wrong email or password.”</td><td>Pass</td></tr>
+  <tr><td>ST03</td><td>Non-college e-mail</td><td>Log in with a gmail.com address</td><td>Message naming the college domain</td><td>Pass</td></tr>
+  <tr><td>ST04</td><td>Student registration</td><td>Register as a new student; try to log in</td><td>“The administrator hasn’t approved your account yet.”</td><td>Pass</td></tr>
+  <tr><td>ST05</td><td>Approve registration</td><td>Admin approves in People; student logs in</td><td>Student sees subjects of the course and semester</td><td>Pass</td></tr>
+  <tr><td>ST06</td><td>Add faculty</td><td>Admin adds a faculty account with a first password</td><td>Account listed under Faculty; can log in; no subjects yet</td><td>Pass</td></tr>
+  <tr><td>ST07</td><td>Assign subject</td><td>Admin opens a subject → Teachers → selects faculty → Save</td><td>Faculty sees exactly that one subject</td><td>Pass</td></tr>
+  <tr><td>ST08</td><td>Only admin creates subjects</td><td>Faculty looks for “Add a subject”</td><td>Button not shown; API refuses</td><td>Pass</td></tr>
+  <tr><td>ST09</td><td>Upload material</td><td>Faculty uploads a PDF to Module 2 with approval off</td><td>“Uploaded. Students can see it now.”; students alerted</td><td>Pass</td></tr>
+  <tr><td>ST10</td><td>View material</td><td>Student opens Notes → document → pages</td><td>Pages shown one by one; download works</td><td>Pass</td></tr>
+  <tr><td>ST11</td><td>Unreadable file</td><td>Upload a file with no text</td><td>Clear message that scanned PDFs are not supported</td><td>Pass</td></tr>
+</table>
+<table>
+  <caption>System test cases — assistant, assessment and reports</caption>
+  <thead><tr><th style="width:7%">ID</th><th style="width:22%">Test case</th><th>Steps</th><th>Expected result</th><th style="width:8%">Result</th></tr></thead>
+  <tr><td>ST12</td><td>Ask a question</td><td>Student asks “What is normalisation?”</td><td>Answer from notes with numbered source links</td><td>Pass</td></tr>
+  <tr><td>ST13</td><td>Open a source</td><td>Tap a source number</td><td>Document, page and quoted passage shown</td><td>Pass</td></tr>
+  <tr><td>ST14</td><td>Question outside notes</td><td>Ask about a topic not in the notes</td><td>Answer says the notes don’t cover it</td><td>Pass</td></tr>
+  <tr><td>ST15</td><td>Follow-up and history</td><td>Ask a follow-up; reopen earlier chats</td><td>Follow-up understood; chats listed with dates</td><td>Pass</td></tr>
+  <tr><td>ST16</td><td>Generate exam</td><td>Faculty generates an exam from Module 2 notes</td><td>Draft with AI questions awaiting decision</td><td>Pass</td></tr>
+  <tr><td>ST17</td><td>Approve and reject</td><td>Approve 4, reject 3, add a 4-mark short answer with answer key, publish</td><td>Published with 5 questions, 8 marks; students alerted</td><td>Pass</td></tr>
+  <tr><td>ST18</td><td>Take exam</td><td>Student answers one question at a time and hands in</td><td>Score shown at once; answers hidden until closed</td><td>Pass</td></tr>
+  <tr><td>ST19</td><td>AI marking</td><td>Open result after hand-in</td><td>Short answer marked by AI (2/4) with feedback</td><td>Pass</td></tr>
+  <tr><td>ST20</td><td>Faculty marking</td><td>Faculty opens Mark answers, changes 2 to 2.5 with feedback</td><td>“Saved”; “Marked by Faculty”</td><td>Pass</td></tr>
+  <tr><td>ST21</td><td>Close and release</td><td>Faculty closes the exam; student opens result</td><td>5.5 / 8; correct answers, answer key, feedback and “marked by your teacher”</td><td>Pass</td></tr>
+  <tr><td>ST22</td><td>Student progress</td><td>Student opens Progress</td><td>Average 69%, subject, recent marks</td><td>Pass</td></tr>
+  <tr><td>ST23</td><td>Class performance</td><td>Faculty opens Class performance</td><td>Topics with scores, most-asked topics, exam average</td><td>Pass</td></tr>
+  <tr><td>ST24</td><td>Department report</td><td>HOD opens Department</td><td>Subjects with exam averages; faculty activity</td><td>Pass</td></tr>
+  <tr><td>ST25</td><td>Settings and usage</td><td>Admin opens System, changes the daily limit</td><td>Saved; usage figures shown</td><td>Pass</td></tr>
+  <tr><td>ST26</td><td>Alerts</td><td>Student opens Alerts</td><td>New material, new exam and results alerts with links</td><td>Pass</td></tr>
+  <tr><td>ST27</td><td>AI unavailable</td><td>Stop the AI; ask a question</td><td>Closest passages shown with an explanation</td><td>Pass</td></tr>
+  <tr><td>ST28</td><td>Theme</td><td>Open each main screen</td><td>Consistent deep-forest and champagne theme, readable text</td><td>Pass</td></tr>
+</table>
+<p>One limitation was observed during system testing: the small local model (qwen2.5:3b) sometimes ignores the requested number of short-answer questions and writes weak or repeated multiple-choice questions. In ST16 the teacher therefore rejected three of seven questions and added a short-answer question by hand. This is exactly the situation the per-question approval step was designed for; with the larger Claude model the questions are more reliable.</p>

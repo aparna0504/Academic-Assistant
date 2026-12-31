@@ -1,0 +1,55 @@
+<h1 class="chapter" data-num="1" data-title="Introduction">Introduction</h1>
+
+<h2>Introduction</h2>
+<p>Higher education in India has moved a large part of its teaching material into digital form. Teachers prepare lecture notes as PDF or Word files, departments publish syllabi as documents, and previous university question papers are scanned or typed and shared with students. In most colleges this material reaches students through messaging groups, e-mail, shared drives or a learning portal. The material exists, but it is scattered, unorganised and difficult to search, and students mostly use it the night before an examination.</p>
+<p>At the same time, Artificial Intelligence has changed how people look for information. Large Language Models (LLMs) such as Claude can read a question written in ordinary language and write a clear explanation, a summary, a comparison table or a worked example. Students already use general AI chatbots to clear doubts. However, a general chatbot answers from what it learned on the public internet. It does not know the syllabus of a particular university, the way a particular teacher explains a topic, or the notation used in class. It can also produce answers that sound correct but are not, a problem known as <i>hallucination</i>. For academic use, an answer is only useful if the student can trust it and check where it came from.</p>
+<p><b>Retrieval-Augmented Generation (RAG)</b> is a technique that solves this problem. Instead of asking the language model to answer from memory, the system first <i>retrieves</i> the passages that are most relevant to the question from a trusted collection of documents, and then asks the model to <i>generate</i> an answer using only those passages. Because the answer is built from known passages, the system can show exactly which document and page each part of the answer came from, and it can refuse to answer when the documents do not cover the question.</p>
+<p>This project, <b>“RAG-Based Intelligent Academic Assistant and Learning Analytics System for Colleges”</b>, applies RAG to the material that a college already has. It is a single mobile application used by four kinds of users: students, faculty, Heads of Department (HOD) and administrators. Faculty upload notes for the subjects they teach. The system processes every document into searchable sections, and students ask questions about their subjects and receive answers taken from their own teachers’ notes, with the document name and page number. Around this assistant, the application provides document management with versions and approval, AI-assisted generation of quizzes and examinations, timed online assessment with automatic and AI-assisted marking, learning analytics for students, teachers and the department, in-app notifications, and administration with an audit log.</p>
+<p>The rest of this report describes how the system was analysed, designed, implemented, tested and planned, following the phases of the Software Development Life Cycle (SDLC).</p>
+
+<h2>Problem Statement</h2>
+<p>The present way of sharing academic material and clearing doubts in colleges has the following problems:</p>
+<ol>
+  <li><b>Material is scattered and hard to search.</b> Notes, syllabi and question papers are spread across messaging groups, e-mail and drives. Finding the explanation of one topic inside several large PDF files takes a long time, and older files are often lost when groups are cleared.</li>
+  <li><b>Doubts cannot be cleared outside class hours.</b> Students revise in the evening and at night, when teachers are not available. Doubts are either forgotten or carried to the next class.</li>
+  <li><b>General AI chatbots are not reliable for academic use.</b> They do not know the college’s syllabus or notes, they cannot show where an answer came from, and they sometimes give wrong answers with confidence. A teacher cannot see or correct what a chatbot told a student.</li>
+  <li><b>Preparing and marking tests takes a lot of teacher time.</b> Writing questions, conducting class tests on paper and marking answer scripts are repetitive tasks, so tests are held less often than they should be.</li>
+  <li><b>Teachers do not know which topics are weak until it is too late.</b> There is no record of which topics students ask about most or score lowest in, so remedial teaching is based on guesswork.</li>
+  <li><b>The department has no overview.</b> The HOD cannot easily see how each subject is performing, how actively each teacher is sharing material and reviewing students’ doubts, or how much the students use the available resources.</li>
+</ol>
+<p>The problem addressed by this project is therefore to build a system that gives students trustworthy, cited answers from their own college material at any time, reduces the effort needed by teachers to prepare and mark assessments, and turns students’ questions and scores into useful information for students, teachers and the department.</p>
+
+<h2>Scope and Relevance of the Project</h2>
+<h3>Scope</h3>
+<p>The system is designed for a single college with one or more departments and courses. Its scope covers:</p>
+<ul>
+  <li><b>Users and access:</b> registration of students with the college e-mail address and register number, approval by the administrator, accounts for faculty, HODs and administrators, and role-based access in which each person sees only the subjects they study, teach or head.</li>
+  <li><b>Academic structure:</b> courses with a number of semesters, subjects in each semester, topics in each subject, and the assignment of faculty to subjects. Only the administrator can create subjects and assign teachers.</li>
+  <li><b>Documents:</b> upload of PDF and Word files as notes, syllabus or question papers, organised by syllabus module, with versions, restore of earlier versions, optional approval by the HOD, viewing page by page inside the app and download.</li>
+  <li><b>Document processing:</b> text extraction, cleaning, section-aware chunking with page numbers, embedding and storage in a vector database, all on the server.</li>
+  <li><b>AI doubt assistant:</b> questions and follow-up questions in conversations, answers grounded in the subject’s approved notes with page citations, rating and comments by students, review, correction and pinning by faculty, and a daily limit on AI requests for each student.</li>
+  <li><b>Quizzes and examinations:</b> practice quizzes made by students for themselves, and examinations made by faculty with questions written by AI from the notes (and optionally in the style of past papers) that the teacher approves one by one, as well as questions the teacher writes by hand.</li>
+  <li><b>Online assessment:</b> timed examinations taken one question at a time, automatic submission when time runs out, automatic marking of multiple-choice questions, AI marking of short answers against the teacher’s answer key, and marking or re-marking by faculty.</li>
+  <li><b>Analytics:</b> student progress and weak topics, class performance by topic for faculty, department reports for the HOD and usage reports for the administrator.</li>
+  <li><b>Notifications and administration:</b> in-app alerts for new material, examinations, results and approvals, system settings, and an audit log of important actions.</li>
+</ul>
+<p>The following are outside the current scope: scanned (image-only) PDFs, which would need optical character recognition; live video classes; fee, attendance and timetable management; and publication of the app in the Play Store or App Store.</p>
+
+<h3>Relevance</h3>
+<p>The project is relevant for several reasons. The National Education Policy 2020 encourages the use of technology for personalised and self-paced learning, and colleges are under pressure to support students outside the classroom. AI tools are already used by students whether or not colleges approve of them; a system that keeps AI answers tied to the college’s own material and visible to teachers is a responsible way to use this technology. RAG is now a standard architecture for building trustworthy AI applications in industry, so building one end to end — document processing, embeddings, vector search, prompting and citation — is valuable experience for an MCA student. Finally, the learning analytics produced by the system give teachers early warning about weak topics, which supports outcome-based education and continuous internal evaluation.</p>
+
+<h2>Objectives</h2>
+<p>The main objectives of the project are:</p>
+<ol>
+  <li>To develop a single mobile application, also usable in a web browser, that serves students, faculty, HODs and administrators, each with their own screens and permissions.</li>
+  <li>To let faculty upload and manage academic documents by subject and syllabus module, with versions and optional approval by the HOD.</li>
+  <li>To process uploaded documents automatically into searchable sections that keep their page numbers, using text extraction, cleaning, chunking, embeddings and a vector database.</li>
+  <li>To provide an AI doubt assistant that answers students’ questions only from their subject’s approved notes, shows the document and page for every answer, and says clearly when the notes do not cover a question.</li>
+  <li>To let students rate answers and let faculty review, correct and pin answers, so that the quality of answers improves over time and teachers know what students are asking.</li>
+  <li>To generate quiz and examination questions from the notes with AI, with every examination question approved by a teacher before students see it.</li>
+  <li>To conduct timed online examinations with automatic marking of multiple-choice questions and AI-assisted marking of short answers against teacher-written answer keys, with the teacher able to mark and change any short-answer mark.</li>
+  <li>To produce learning analytics: each student’s progress and weak topics, each class’s performance by topic, and department-level and system-level reports.</li>
+  <li>To keep users informed with in-app notifications and keep the system accountable with an audit log.</li>
+  <li>To protect accounts and data with secure password storage, token-based sessions, rate limiting, college e-mail restriction and role-based access control.</li>
+  <li>To follow software engineering practice throughout the life cycle — requirements, analysis, design, implementation, testing and documentation — and to verify the system with automated and manual tests.</li>
+</ol>

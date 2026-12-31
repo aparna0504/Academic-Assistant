@@ -1,0 +1,524 @@
+<h1 class="chapter" data-num="3" data-title="System Design">System Design</h1>
+
+<h2>Introduction</h2>
+<p>System design converts the requirements identified during analysis into a blueprint that can be implemented. It decides how data will be stored, how processes will transform data, how the software will be divided into modules and components, how those parts will interact, and how users will enter information and receive results.</p>
+<p>The design of this system follows a three-tier client–server architecture:</p>
+<ul>
+  <li><b>Presentation tier:</b> a React Native mobile application built with Expo and expo-router. The same code runs on Android, iOS and in a web browser. It holds no business rules; it calls the server’s REST API and shows the result.</li>
+  <li><b>Application tier:</b> a Python FastAPI server that exposes a REST API under <code>/api</code>. It is divided into modules for authentication, accounts, courses, documents, the assistant, quizzes, analytics and activity. It also contains the document processing pipeline and the code that talks to the AI model.</li>
+  <li><b>Data tier:</b> PostgreSQL for structured data (users, courses, subjects, documents, questions, quizzes, results, notifications, audit log and settings), ChromaDB for document chunks and their vectors, and the file system for uploaded PDF files.</li>
+</ul>
+<p>An external AI service — Claude through the Anthropic API, or a local model served by Ollama — is used by the application tier to write answers, write quiz questions and mark short answers.</p>
+<figure>
+<pre class="mermaid">
+flowchart TB
+    subgraph P["Presentation tier"]
+        APP["Mobile app (React Native + Expo)<br/>Android · iOS · Web browser"]
+    end
+    subgraph A["Application tier — FastAPI server"]
+        API["REST API /api"]
+        AUTH["auth · accounts · courses"]
+        DOC["documents · ingest · search"]
+        AST["assistant · answer"]
+        QZ["quizzes · quiz_ai"]
+        AN["analytics · activity"]
+        AI["claude.py / local_ai.py"]
+        API --- AUTH & DOC & AST & QZ & AN
+        AST --> AI
+        QZ --> AI
+    end
+    subgraph D["Data tier"]
+        PG[("PostgreSQL<br/>15 tables")]
+        CH[("ChromaDB<br/>chunks + vectors")]
+        FS[("File store<br/>uploads/*.pdf")]
+    end
+    EXT["AI model<br/>Claude API or Ollama"]
+    APP <-->|"HTTPS / JSON, Bearer token"| API
+    AUTH & DOC & AST & QZ & AN --> PG
+    DOC --> CH
+    DOC --> FS
+    AST --> CH
+    QZ --> CH
+    AI <--> EXT
+</pre>
+<figcaption>Three-tier architecture of the system</figcaption>
+</figure>
+
+<h3>RAG pipeline</h3>
+<p>The core of the system is the Retrieval-Augmented Generation pipeline, which has two phases. In the <i>indexing</i> phase, which runs once for every uploaded document, the document is turned into vectors. In the <i>query</i> phase, which runs for every question, the closest chunks are retrieved and given to the language model.</p>
+<figure>
+<pre class="mermaid">
+flowchart TB
+    subgraph I["Indexing (on upload)"]
+        direction LR
+        U[PDF / DOCX upload] --> C1[Convert Word to PDF]
+        C1 --> X[Extract text of each page]
+        X --> CL[Clean: headers, footers,<br/>hyphenation, odd characters]
+        CL --> H[Detect headings by<br/>font size and weight]
+        H --> K[Chunk by section,<br/>≤300 words, 50-word overlap,<br/>one page per chunk]
+        K --> E1[Embed with<br/>bge-small-en-v1.5]
+        E1 --> V[(ChromaDB)]
+    end
+    subgraph Q["Query (on question)"]
+        direction LR
+        S[Student question<br/>+ earlier questions] --> E2[Embed with<br/>query prefix]
+        E2 --> R[Top 8 chunks from<br/>approved documents<br/>of the subject]
+        R --> T[Find closest topic]
+        R --> L[LLM writes answer<br/>only from chunks]
+        L --> CI[Citations become<br/>page links]
+        CI --> A[Answer + sources<br/>saved and shown]
+    end
+    V --> R
+</pre>
+<figcaption>Indexing and query phases of the RAG pipeline</figcaption>
+</figure>
+
+<h2>Database Design</h2>
+<p>Database design organises the data of the system so that it is stored once, kept consistent, and retrieved efficiently. The relational part of the database was designed by identifying entities from the requirements, defining their attributes and relationships, and normalising the tables to the Third Normal Form (3NF) so that every non-key attribute depends only on the key of its table. Integrity is enforced in the database itself through primary keys, foreign keys with appropriate delete rules, <code>UNIQUE</code> constraints and <code>CHECK</code> constraints.</p>
+<p>The database is PostgreSQL and contains fifteen tables, listed in Table 3.1. Some entities that might be expected are deliberately not separate tables: a user’s role is a column of <code>users</code> restricted by a check constraint, and a student’s semester is also a column of <code>users</code>; a conversation with the assistant is the set of rows in <code>questions</code> that share a <code>chat_id</code>, and each row holds both the question and its answer; and a student’s result is calculated from the marks in <code>responses</code> rather than stored separately, so it can never disagree with them.</p>
+<p>The text chunks of every document and their 384-dimensional vectors are stored in a ChromaDB collection named <code>chunks</code>, not in PostgreSQL. Each chunk carries the id of its document, its page number and its section name as metadata, which links it back to the <code>documents</code> table.</p>
+<table>
+  <caption>Tables of the database</caption>
+  <thead><tr><th style="width:24%">Table</th><th>Purpose</th></tr></thead>
+  <tr><td>courses</td><td>Courses such as MCA, with their number of semesters.</td></tr>
+  <tr><td>users</td><td>Every account: students, faculty, HODs and administrators.</td></tr>
+  <tr><td>sessions</td><td>Login sessions, stored as a hash of each token.</td></tr>
+  <tr><td>subjects</td><td>Subjects of a course and semester.</td></tr>
+  <tr><td>teaching</td><td>Which faculty member or HOD teaches which subject.</td></tr>
+  <tr><td>topics</td><td>Topics of a subject, used for questions and analytics.</td></tr>
+  <tr><td>documents</td><td>Uploaded notes, syllabi and question papers, with versions and approval status.</td></tr>
+  <tr><td>questions</td><td>Questions asked to the AI assistant, their answers, sources, ratings and corrections.</td></tr>
+  <tr><td>quizzes</td><td>Practice quizzes made by students and examinations made by faculty.</td></tr>
+  <tr><td>quiz_questions</td><td>Questions of a quiz, with the correct option or the answer key.</td></tr>
+  <tr><td>attempts</td><td>A student’s attempt at a quiz, with its deadline and submission time.</td></tr>
+  <tr><td>responses</td><td>A student’s answer to each question, with its mark, feedback and marker.</td></tr>
+  <tr><td>notifications</td><td>Alerts shown in the app.</td></tr>
+  <tr><td>audit_log</td><td>Important actions by administrators, HODs and faculty.</td></tr>
+  <tr><td>settings</td><td>College-wide settings, kept in a single row.</td></tr>
+</table>
+
+<h3>Entity-Relationship Model</h3>
+<p>The Entity-Relationship (ER) model shows the entities of the system, their attributes and the relationships between them, together with the cardinality of each relationship. Figure 3.3 shows all entities and relationships; Figures 3.4 and 3.5 show the attributes of the entities in two groups.</p>
+<figure>
+<pre class="mermaid">
+erDiagram
+    direction LR
+    COURSES ||--o{ USERS : "has students and HOD"
+    COURSES ||--o{ SUBJECTS : contains
+    USERS ||--o{ SESSIONS : "logs in with"
+    USERS ||--o{ TEACHING : teaches
+    SUBJECTS ||--o{ TEACHING : "taught by"
+    SUBJECTS ||--o{ TOPICS : has
+    SUBJECTS ||--o{ DOCUMENTS : contains
+    USERS |o--o{ DOCUMENTS : uploads
+    USERS ||--o{ QUESTIONS : asks
+    SUBJECTS ||--o{ QUESTIONS : "asked in"
+    TOPICS |o--o{ QUESTIONS : about
+    SUBJECTS ||--o{ QUIZZES : has
+    USERS ||--o{ QUIZZES : creates
+    QUIZZES ||--o{ QUIZ_QUESTIONS : contains
+    TOPICS |o--o{ QUIZ_QUESTIONS : tests
+    QUIZZES ||--o{ ATTEMPTS : "taken as"
+    USERS ||--o{ ATTEMPTS : makes
+    ATTEMPTS ||--o{ RESPONSES : contains
+    QUIZ_QUESTIONS ||--o{ RESPONSES : "answered in"
+    USERS |o--o{ RESPONSES : marks
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS |o--o{ AUDIT_LOG : performs
+</pre>
+<figcaption>Entity-Relationship diagram (entities and relationships)</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+erDiagram
+    COURSES { serial id PK
+        text name UK
+        int semesters }
+    USERS { serial id PK
+        text name
+        text email UK
+        text password_hash
+        text role
+        int course_id FK
+        int semester
+        text register_number UK
+        bool active
+        bool approved }
+    SESSIONS { text token_hash PK
+        int user_id FK
+        timestamptz expires_at }
+    SUBJECTS { serial id PK
+        int course_id FK
+        int semester
+        text name }
+    TEACHING { int subject_id PK,FK
+        int user_id PK,FK }
+    TOPICS { serial id PK
+        int subject_id FK
+        text name }
+    DOCUMENTS { serial id PK
+        int subject_id FK
+        text title
+        text kind
+        text status
+        int version
+        int series
+        int module
+        int page_count
+        int uploaded_by FK
+        timestamptz uploaded_at }
+    COURSES ||--o{ USERS : ""
+    COURSES ||--o{ SUBJECTS : ""
+    USERS ||--o{ SESSIONS : ""
+    SUBJECTS ||--o{ TEACHING : ""
+    USERS ||--o{ TEACHING : ""
+    SUBJECTS ||--o{ TOPICS : ""
+    SUBJECTS ||--o{ DOCUMENTS : ""
+</pre>
+<figcaption>ER diagram with attributes — people, courses and material</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+erDiagram
+    QUESTIONS { serial id PK
+        int user_id FK
+        int subject_id FK
+        int topic_id FK
+        int chat_id
+        text question
+        text answer
+        jsonb sources
+        bool helpful
+        text comment
+        text correction
+        int corrected_by FK
+        bool pinned
+        bool cleared }
+    QUIZZES { serial id PK
+        int subject_id FK
+        int created_by FK
+        bool practice
+        text title
+        int minutes
+        text status }
+    QUIZ_QUESTIONS { serial id PK
+        int quiz_id FK
+        int topic_id FK
+        text question
+        jsonb options
+        text answer
+        int marks
+        bool approved }
+    ATTEMPTS { serial id PK
+        int quiz_id FK
+        int user_id FK
+        timestamptz deadline
+        timestamptz submitted_at }
+    RESPONSES { int attempt_id PK,FK
+        int question_id PK,FK
+        text response
+        numeric score
+        text feedback
+        int marked_by FK }
+    NOTIFICATIONS { serial id PK
+        int user_id FK
+        text message
+        text link
+        bool read }
+    AUDIT_LOG { serial id PK
+        int user_id FK
+        text action
+        timestamptz created_at }
+    QUIZZES ||--o{ QUIZ_QUESTIONS : ""
+    QUIZZES ||--o{ ATTEMPTS : ""
+    ATTEMPTS ||--o{ RESPONSES : ""
+    QUIZ_QUESTIONS ||--o{ RESPONSES : ""
+</pre>
+<figcaption>ER diagram with attributes — assistant, assessment and activity</figcaption>
+</figure>
+<p>The main relationships are:</p>
+<ul>
+  <li>One course contains many subjects and many students; an HOD heads one course.</li>
+  <li>A subject is taught by one or more faculty members through the <code>teaching</code> table, which resolves the many-to-many relationship between users and subjects.</li>
+  <li>A subject has many documents. Every version of a document is a separate row, and all versions share the same <code>series</code> number; only one version of a series is approved at a time.</li>
+  <li>A student asks many questions; the questions of one conversation share a <code>chat_id</code>, which is the id of its first question.</li>
+  <li>A quiz contains many questions. A student makes at most one attempt at each quiz (enforced by a unique constraint), and an attempt has one response for each question.</li>
+</ul>
+
+<h3>Data Dictionary</h3>
+<p>The data dictionary describes every column of every table: its data type, constraints and meaning. PK denotes a primary key, FK a foreign key, UK a unique key and NN a column that cannot be empty.</p>
+
+<table><caption>Data dictionary — courses</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Course number.</td></tr>
+<tr><td>name</td><td>TEXT</td><td>NN, UK</td><td>Course name, for example MCA.</td></tr>
+<tr><td>semesters</td><td>INTEGER</td><td>NN, 1–12</td><td>Number of semesters in the course.</td></tr>
+</table>
+
+<table><caption>Data dictionary — users</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>User number.</td></tr>
+<tr><td>name</td><td>TEXT</td><td>NN</td><td>Full name.</td></tr>
+<tr><td>email</td><td>TEXT</td><td>NN, UK</td><td>College e-mail address, used to log in; must end in the college domain.</td></tr>
+<tr><td>password_hash</td><td>TEXT</td><td>NN</td><td>Random salt and scrypt hash of the password, never the password itself.</td></tr>
+<tr><td>role</td><td>TEXT</td><td>NN, student / faculty / hod / admin</td><td>What the user may do.</td></tr>
+<tr><td>course_id</td><td>INTEGER</td><td>FK → courses</td><td>A student’s course, or the course an HOD heads.</td></tr>
+<tr><td>semester</td><td>INTEGER</td><td></td><td>A student’s current semester.</td></tr>
+<tr><td>register_number</td><td>TEXT</td><td>UK (case-insensitive)</td><td>The number the college gives each student.</td></tr>
+<tr><td>active</td><td>BOOLEAN</td><td>NN, default true</td><td>False when the administrator blocks the account.</td></tr>
+<tr><td>approved</td><td>BOOLEAN</td><td>NN, default true</td><td>False while a self-registered student waits for approval.</td></tr>
+</table>
+
+<table><caption>Data dictionary — sessions</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>token_hash</td><td>TEXT</td><td>PK</td><td>SHA-256 hash of the login token held by the app.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>NN, FK → users, cascade delete</td><td>Who is logged in.</td></tr>
+<tr><td>expires_at</td><td>TIMESTAMPTZ</td><td>NN</td><td>When the session ends (30 days after login).</td></tr>
+</table>
+
+<table><caption>Data dictionary — subjects</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Subject number.</td></tr>
+<tr><td>course_id</td><td>INTEGER</td><td>NN, FK → courses</td><td>Course the subject belongs to.</td></tr>
+<tr><td>semester</td><td>INTEGER</td><td>NN</td><td>Semester in which it is taught.</td></tr>
+<tr><td>name</td><td>TEXT</td><td>NN; UK with course and semester</td><td>Subject name.</td></tr>
+</table>
+
+<table><caption>Data dictionary — teaching</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>subject_id</td><td>INTEGER</td><td>PK, FK → subjects, cascade</td><td>Subject taught.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>PK, FK → users, cascade</td><td>Faculty member or HOD who teaches it.</td></tr>
+</table>
+
+<table><caption>Data dictionary — topics</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Topic number.</td></tr>
+<tr><td>subject_id</td><td>INTEGER</td><td>NN, FK → subjects, cascade</td><td>Subject the topic belongs to.</td></tr>
+<tr><td>name</td><td>TEXT</td><td>NN; UK with subject</td><td>Topic name, for example Normalisation.</td></tr>
+</table>
+
+<table><caption>Data dictionary — documents</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Document number; the PDF is stored as uploads/&lt;id&gt;.pdf.</td></tr>
+<tr><td>subject_id</td><td>INTEGER</td><td>FK → subjects</td><td>Subject of the document.</td></tr>
+<tr><td>title</td><td>TEXT</td><td>NN</td><td>Title shown to users and in citations.</td></tr>
+<tr><td>description</td><td>TEXT</td><td>NN, default ''</td><td>Optional description.</td></tr>
+<tr><td>kind</td><td>TEXT</td><td>NN, default notes</td><td>notes, syllabus or question_paper.</td></tr>
+<tr><td>module</td><td>INTEGER</td><td></td><td>Syllabus module, or empty for the whole subject.</td></tr>
+<tr><td>status</td><td>TEXT</td><td>NN, default approved</td><td>pending, approved, rejected or replaced.</td></tr>
+<tr><td>version</td><td>INTEGER</td><td>NN, default 1</td><td>Version number within the series.</td></tr>
+<tr><td>series</td><td>INTEGER</td><td></td><td>The same for every version of one document.</td></tr>
+<tr><td>page_count</td><td>INTEGER</td><td>NN</td><td>Number of pages.</td></tr>
+<tr><td>uploaded_by</td><td>INTEGER</td><td>FK → users</td><td>Faculty member who uploaded it.</td></tr>
+<tr><td>uploaded_at</td><td>TIMESTAMPTZ</td><td>NN, default now()</td><td>Upload time.</td></tr>
+</table>
+
+<table><caption>Data dictionary — questions</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Question number.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>NN, FK → users</td><td>Who asked.</td></tr>
+<tr><td>subject_id</td><td>INTEGER</td><td>NN, FK → subjects</td><td>Subject asked in.</td></tr>
+<tr><td>topic_id</td><td>INTEGER</td><td>FK → topics, set null</td><td>Closest topic, found by the system.</td></tr>
+<tr><td>chat_id</td><td>INTEGER</td><td></td><td>Id of the first question of the conversation.</td></tr>
+<tr><td>question</td><td>TEXT</td><td>NN</td><td>The question as typed.</td></tr>
+<tr><td>answer</td><td>TEXT</td><td></td><td>The AI answer in Markdown with source links; empty if the AI was unavailable.</td></tr>
+<tr><td>sources</td><td>JSONB</td><td>NN</td><td>Cited documents, pages and quoted passages.</td></tr>
+<tr><td>helpful</td><td>BOOLEAN</td><td></td><td>The student’s rating, empty until rated.</td></tr>
+<tr><td>comment</td><td>TEXT</td><td></td><td>The student’s comment on the answer.</td></tr>
+<tr><td>rated_at</td><td>TIMESTAMPTZ</td><td></td><td>When it was rated.</td></tr>
+<tr><td>correction</td><td>TEXT</td><td></td><td>The teacher’s corrected answer.</td></tr>
+<tr><td>corrected_by</td><td>INTEGER</td><td>FK → users</td><td>Teacher who corrected it.</td></tr>
+<tr><td>pinned</td><td>BOOLEAN</td><td>NN, default false</td><td>Shown to the whole class as a pinned answer.</td></tr>
+<tr><td>cleared</td><td>BOOLEAN</td><td>NN, default false</td><td>Removed from the student’s own history.</td></tr>
+<tr><td>created_at</td><td>TIMESTAMPTZ</td><td>NN, default now()</td><td>When it was asked.</td></tr>
+</table>
+
+<table><caption>Data dictionary — quizzes</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Quiz number.</td></tr>
+<tr><td>subject_id</td><td>INTEGER</td><td>NN, FK → subjects</td><td>Subject of the quiz.</td></tr>
+<tr><td>created_by</td><td>INTEGER</td><td>NN, FK → users</td><td>Student (practice) or teacher (examination) who made it.</td></tr>
+<tr><td>practice</td><td>BOOLEAN</td><td>NN</td><td>True for a student’s private practice quiz.</td></tr>
+<tr><td>title</td><td>TEXT</td><td>NN</td><td>Title.</td></tr>
+<tr><td>minutes</td><td>INTEGER</td><td>NN, 1–300</td><td>Time limit.</td></tr>
+<tr><td>status</td><td>TEXT</td><td>NN, draft / published / closed</td><td>Life-cycle state.</td></tr>
+<tr><td>created_at</td><td>TIMESTAMPTZ</td><td>NN, default now()</td><td>Creation time.</td></tr>
+</table>
+
+<table><caption>Data dictionary — quiz_questions</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Question number.</td></tr>
+<tr><td>quiz_id</td><td>INTEGER</td><td>NN, FK → quizzes, cascade</td><td>Quiz it belongs to.</td></tr>
+<tr><td>topic_id</td><td>INTEGER</td><td>FK → topics, set null</td><td>Topic tested, used for analytics.</td></tr>
+<tr><td>question</td><td>TEXT</td><td>NN</td><td>Question text.</td></tr>
+<tr><td>options</td><td>JSONB</td><td></td><td>List of choices; empty for a short-answer question.</td></tr>
+<tr><td>answer</td><td>TEXT</td><td>NN</td><td>Correct option, or the answer key for a short answer.</td></tr>
+<tr><td>marks</td><td>INTEGER</td><td>NN, 1–20</td><td>Marks for the question.</td></tr>
+<tr><td>approved</td><td>BOOLEAN</td><td>default true</td><td>Empty while an AI-written question awaits the teacher; false if rejected.</td></tr>
+</table>
+
+<table><caption>Data dictionary — attempts</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Attempt number.</td></tr>
+<tr><td>quiz_id</td><td>INTEGER</td><td>NN, FK → quizzes, cascade; UK with user</td><td>Quiz attempted.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>NN, FK → users</td><td>Student.</td></tr>
+<tr><td>deadline</td><td>TIMESTAMPTZ</td><td>NN</td><td>Start time plus the time limit.</td></tr>
+<tr><td>submitted_at</td><td>TIMESTAMPTZ</td><td></td><td>When it was handed in, by the student or automatically.</td></tr>
+</table>
+
+<table><caption>Data dictionary — responses</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>attempt_id</td><td>INTEGER</td><td>PK, FK → attempts, cascade</td><td>Attempt.</td></tr>
+<tr><td>question_id</td><td>INTEGER</td><td>PK, FK → quiz_questions, cascade</td><td>Question answered.</td></tr>
+<tr><td>response</td><td>TEXT</td><td>NN, default ''</td><td>The student’s answer.</td></tr>
+<tr><td>score</td><td>NUMERIC(5,1)</td><td></td><td>Mark, in steps of 0.5; empty until marked.</td></tr>
+<tr><td>feedback</td><td>TEXT</td><td></td><td>Feedback from the AI or the teacher.</td></tr>
+<tr><td>marked_by</td><td>INTEGER</td><td>FK → users, set null</td><td>Teacher who set the mark; empty when marked automatically or by the AI.</td></tr>
+</table>
+
+<table><caption>Data dictionary — notifications</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Notification number.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>NN, FK → users, cascade</td><td>Recipient.</td></tr>
+<tr><td>message</td><td>TEXT</td><td>NN</td><td>Text shown.</td></tr>
+<tr><td>link</td><td>TEXT</td><td></td><td>Screen opened when tapped.</td></tr>
+<tr><td>read</td><td>BOOLEAN</td><td>NN, default false</td><td>Whether it has been seen.</td></tr>
+<tr><td>created_at</td><td>TIMESTAMPTZ</td><td>NN, default now()</td><td>Time sent.</td></tr>
+</table>
+
+<table><caption>Data dictionary — audit_log</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>id</td><td>SERIAL</td><td>PK</td><td>Entry number.</td></tr>
+<tr><td>user_id</td><td>INTEGER</td><td>FK → users</td><td>Who did it.</td></tr>
+<tr><td>action</td><td>TEXT</td><td>NN</td><td>What was done, in words.</td></tr>
+<tr><td>created_at</td><td>TIMESTAMPTZ</td><td>NN, default now()</td><td>When.</td></tr>
+</table>
+
+<table class="keep"><caption>Data dictionary — settings</caption>
+<thead><tr><th style="width:22%">Field</th><th style="width:16%">Type</th><th style="width:20%">Constraints</th><th>Description</th></tr></thead>
+<tr><td>only_row</td><td>BOOLEAN</td><td>PK, must be true</td><td>Ensures there is exactly one row.</td></tr>
+<tr><td>hod_approves_notes</td><td>BOOLEAN</td><td>NN, default true</td><td>Whether new material needs the HOD’s approval.</td></tr>
+<tr><td>daily_question_limit</td><td>INTEGER</td><td>NN, 1–1000, default 30</td><td>AI requests each student may make per day.</td></tr>
+<tr><td>college_domain</td><td>TEXT</td><td></td><td>E-mail domain allowed to have accounts.</td></tr>
+</table>
+
+<h2>Process Design – Dataflow Diagrams</h2>
+<p>A Data Flow Diagram (DFD) shows how data moves through a system: external entities (rectangles) that supply or receive data, processes (circles) that transform it, data stores (cylinders) that hold it, and the labelled flows between them. The DFDs below are drawn at three levels of detail.</p>
+<h3>Level 0 – Context diagram</h3>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TB
+    S[Student] -->|"registration, questions, ratings, quiz answers"| A((0.0<br/>Academic<br/>Assistant<br/>System))
+    A -->|"cited answers, material, results, alerts"| S
+    F[Faculty] -->|"documents, topics, exam questions, marks, corrections"| A
+    A -->|"feedback, class performance, alerts"| F
+    H[HOD] -->|"approval decisions"| A
+    A -->|"department report, pending material"| H
+    AD[Administrator] -->|"accounts, courses, subjects, settings"| A
+    A -->|"registrations, usage reports, audit log"| AD
+    A <-->|"prompts / answers, questions, marks"| AI[AI model]
+</pre>
+<figcaption>DFD Level 0 — context diagram</figcaption>
+</figure>
+<h3>Level 1 – Main processes</h3>
+<figure>
+<pre class="mermaid">
+flowchart TD
+    AD[Administrator] -->|accounts, courses| P1((1.0<br/>User and course<br/>management))
+    S[Student] -->|registration| P1
+    P1 <--> D1[(D1 users, courses,<br/>subjects, teaching)]
+    F[Faculty] -->|PDF / DOCX| P2((2.0<br/>Document<br/>management))
+    H[HOD] -->|approve / reject| P2
+    P2 <--> D2[(D2 documents<br/>+ file store)]
+    P2 -->|approved file| P3((3.0<br/>Ingestion and<br/>embedding))
+    P3 --> D3[(D3 ChromaDB<br/>chunks)]
+    S -->|question| P4((4.0<br/>AI doubt<br/>assistant))
+    D3 --> P4
+    P4 -->|cited answer| S
+    P4 --> D4[(D4 questions)]
+    S -->|rating| P5((5.0<br/>Answer<br/>feedback))
+    F -->|correction, pin| P5
+    P5 <--> D4
+    F -->|module, topics| P6((6.0<br/>Quiz<br/>generator))
+    D3 --> P6
+    P6 <--> D5[(D5 quizzes,<br/>quiz_questions)]
+    S -->|answers| P7((7.0<br/>Online<br/>assessment))
+    D5 --> P7
+    P7 <--> D6[(D6 attempts,<br/>responses)]
+    F -->|marks| P7
+    D4 --> P8((8.0<br/>Learning<br/>analytics))
+    D6 --> P8
+    P8 -->|progress| S
+    P8 -->|class performance| F
+    P8 -->|department report| H
+    P2 & P6 & P7 --> P9((9.0<br/>Notifications))
+    P9 --> D7[(D7 notifications)]
+    P1 & P2 --> P10((10.0<br/>Administration<br/>and audit))
+    P10 <--> D8[(D8 audit_log,<br/>settings)]
+    P10 -->|reports, log| AD
+</pre>
+<figcaption>DFD Level 1 — main processes</figcaption>
+</figure>
+<h3>Level 2 – AI doubt assistant</h3>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    S[Student] -->|question, chat id| P41((4.1<br/>Check access<br/>and daily limit))
+    D1[(users, subjects,<br/>settings)] --> P41
+    P41 -->|valid question| P42((4.2<br/>Embed question<br/>and earlier ones))
+    P42 -->|query vectors| P43((4.3<br/>Search approved<br/>chunks))
+    D2[(ChromaDB)] -->|top 8 chunks| P43
+    D3[(documents)] -->|approved ids| P43
+    P43 -->|chunks| P44((4.4<br/>Find closest<br/>topic))
+    P43 -->|chunks| P45((4.5<br/>Generate answer<br/>from chunks))
+    AI[AI model] <--> P45
+    P45 -->|text + citations| P46((4.6<br/>Turn citations<br/>into page links))
+    P44 -->|topic| P47((4.7<br/>Save question<br/>and answer))
+    P46 --> P47
+    P47 --> D4[(questions)]
+    P47 -->|answer with sources| S
+</pre>
+<figcaption>DFD Level 2 — AI doubt assistant</figcaption>
+</figure>
+<h3>Level 2 – Document management and ingestion</h3>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    F[Faculty] -->|file, title, kind, module| P21((2.1<br/>Check teacher,<br/>size and type))
+    P21 --> P22((2.2<br/>Convert Word<br/>to PDF))
+    P22 --> P23((2.3<br/>Extract and<br/>clean pages))
+    P23 --> P24((2.4<br/>Chunk and<br/>embed))
+    P24 --> D1[(ChromaDB)]
+    P23 --> P25((2.5<br/>Save document<br/>and file))
+    P25 --> D2[(documents,<br/>uploads)]
+    D3[(settings)] --> P26
+    P25 --> P26((2.6<br/>Approval<br/>needed?))
+    P26 -->|yes| H[HOD]
+    H -->|decision| P27((2.7<br/>Publish and<br/>replace old version))
+    P26 -->|no| P27
+    P27 --> D2
+    P27 -->|new material alert| D4[(notifications)]
+</pre>
+<figcaption>DFD Level 2 — document management and ingestion</figcaption>
+</figure>
+<h3>Level 2 – Online assessment</h3>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    S[Student] -->|start| P71((7.1<br/>Create attempt<br/>with deadline))
+    D1[(quizzes,<br/>quiz_questions)] --> P71
+    P71 --> D2[(attempts)]
+    S -->|answer| P72((7.2<br/>Save answer<br/>before deadline))
+    P72 --> D3[(responses)]
+    S -->|hand in / time up| P73((7.3<br/>Submit<br/>attempt))
+    P73 --> P74((7.4<br/>Mark MCQs<br/>automatically))
+    P73 --> P75((7.5<br/>AI marks short<br/>answers vs key))
+    AI[AI model] <--> P75
+    P74 & P75 --> D3
+    F[Faculty] -->|mark, feedback| P76((7.6<br/>Faculty marks<br/>or re-marks))
+    P76 --> D3
+    F -->|close exam| P77((7.7<br/>Release<br/>results))
+    P77 -->|results alert| S
+</pre>
+<figcaption>DFD Level 2 — online assessment</figcaption>
+</figure>

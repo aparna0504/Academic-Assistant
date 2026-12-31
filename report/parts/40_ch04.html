@@ -1,0 +1,114 @@
+<h1 class="chapter" data-num="4" data-title="System Environment">System Environment</h1>
+
+<h2>Introduction</h2>
+<p>The system environment describes the software and hardware on which the system is developed and run, and the tools, platforms and languages used to build it. Choosing the environment carefully matters for this project because it combines a mobile application, a web API, a relational database, a vector database, a machine-learning embedding model and a large language model. The choices were guided by four aims: the whole system must run on an ordinary laptop without a GPU; all development tools should be free and open source; one code base should serve Android, iOS and the web; and the AI provider should be replaceable without changing the rest of the system.</p>
+
+<h2>Software Requirements Specification</h2>
+<p>The Software Requirements Specification (SRS) is a complete description of what the software must do and the constraints under which it must work. This section follows the general structure of IEEE Std 830 in a condensed form.</p>
+
+<h3>Purpose</h3>
+<p>The purpose of the software is to provide a college with a mobile application that answers students’ academic questions from the college’s own approved material with page references, supports the creation, conduct and marking of quizzes and examinations, and provides learning analytics to students, faculty, HODs and administrators.</p>
+
+<h3>Product perspective and functions</h3>
+<p>The product is a new, self-contained client–server system. It consists of a mobile and web client, a REST API server, a PostgreSQL database, a ChromaDB vector store, a file store, and an interface to an AI model. Its functions are those listed as FR01–FR14 in Table 2.3, grouped into the ten modules described in Section 3.5.2.</p>
+
+<h3>User classes and characteristics</h3>
+<table>
+  <caption>User classes</caption>
+  <thead><tr><th style="width:20%">User class</th><th>Characteristics</th><th style="width:22%">Frequency of use</th></tr></thead>
+  <tr><td>Student</td><td>Largest group; familiar with smartphones and chat apps; little technical knowledge assumed.</td><td>Daily, especially before examinations.</td></tr>
+  <tr><td>Faculty</td><td>Subject experts; comfortable with documents and e-mail.</td><td>Several times a week.</td></tr>
+  <tr><td>HOD</td><td>Senior faculty with responsibility for a course.</td><td>Weekly.</td></tr>
+  <tr><td>Administrator</td><td>College staff responsible for accounts and settings; most technical user.</td><td>At semester start and as needed.</td></tr>
+</table>
+
+<h3>Operating environment and constraints</h3>
+<ul>
+  <li>The client runs on Android and iOS phones through Expo, and in current desktop browsers (Chrome, Safari, Edge, Firefox).</li>
+  <li>The server runs on macOS or Linux with Python 3.13 and PostgreSQL 18.</li>
+  <li>The phone and the server must be on the same network during development; for real use the API must be served over HTTPS.</li>
+  <li>Only text-based PDF and Word files are supported; scanned PDFs are rejected with an explanation.</li>
+  <li>AI answers need either an Anthropic API key with internet access or a local Ollama model on the server.</li>
+</ul>
+
+<h3>External interface requirements</h3>
+<ul>
+  <li><b>User interface:</b> touch-friendly screens with bottom tabs per role, as shown in Section 3.7.</li>
+  <li><b>Software interfaces:</b> REST API with JSON bodies under <code>/api</code>, Bearer-token authentication; Anthropic Messages API; Ollama chat API; PostgreSQL wire protocol; ChromaDB persistent client.</li>
+  <li><b>Communication interfaces:</b> HTTP between app and server (HTTPS in production), HTTPS from server to the Anthropic API.</li>
+</ul>
+
+<h3>Main API endpoints</h3>
+<table>
+  <caption>Main REST API endpoints</caption>
+  <thead><tr><th style="width:10%">Method</th><th style="width:46%">Path</th><th>Purpose</th></tr></thead>
+  <tr><td>POST</td><td>/api/login, /api/logout</td><td>Start and end a session.</td></tr>
+  <tr><td>POST</td><td>/api/register</td><td>Student self-registration.</td></tr>
+  <tr><td>GET</td><td>/api/me</td><td>The logged-in user.</td></tr>
+  <tr><td>GET/POST</td><td>/api/courses, /api/subjects</td><td>List and create courses and subjects (create: admin).</td></tr>
+  <tr><td>PUT</td><td>/api/subjects/{id}/teachers</td><td>Assign teachers (admin).</td></tr>
+  <tr><td>GET/POST</td><td>/api/subjects/{id}/documents</td><td>List and upload material.</td></tr>
+  <tr><td>PUT</td><td>/api/documents/{id}/decision</td><td>Approve or reject material (HOD, admin).</td></tr>
+  <tr><td>GET</td><td>/api/documents/{id}/pages/{n}</td><td>A page as an image.</td></tr>
+  <tr><td>POST</td><td>/api/subjects/{id}/ask</td><td>Ask the AI assistant.</td></tr>
+  <tr><td>PUT</td><td>/api/questions/{id}/feedback, …/correction</td><td>Rate an answer; correct and pin it.</td></tr>
+  <tr><td>POST</td><td>/api/subjects/{id}/quizzes</td><td>Create a practice quiz or an examination.</td></tr>
+  <tr><td>PUT</td><td>/api/quizzes/{id}/questions/{q}/decision</td><td>Approve or reject an AI-written question.</td></tr>
+  <tr><td>PUT</td><td>/api/quizzes/{id}/status</td><td>Publish or close.</td></tr>
+  <tr><td>POST</td><td>/api/quizzes/{id}/start, /api/attempts/{id}/submit</td><td>Start and hand in an attempt.</td></tr>
+  <tr><td>GET/PUT</td><td>/api/quizzes/{id}/marking, …/answers/{q}/mark</td><td>Faculty marking of short answers.</td></tr>
+  <tr><td>GET</td><td>/api/me/progress, /api/subjects/{id}/performance, /api/department, /api/reports</td><td>Analytics for each role.</td></tr>
+  <tr><td>GET</td><td>/api/notifications</td><td>Alerts.</td></tr>
+  <tr><td>GET/PUT</td><td>/api/settings</td><td>College-wide settings (admin).</td></tr>
+</table>
+<p>In total the API has 68 endpoints. FastAPI also serves interactive documentation of all of them at <code>/docs</code>.</p>
+
+<h3>Software requirements</h3>
+<table>
+  <caption>Software requirements</caption>
+  <thead><tr><th style="width:30%">Item</th><th>Requirement</th></tr></thead>
+  <tr><td>Server operating system</td><td>macOS 14 or later, or a recent 64-bit Linux distribution</td></tr>
+  <tr><td>Programming languages</td><td>Python 3.13 (backend), JavaScript ES2023 (app), SQL, Bash</td></tr>
+  <tr><td>Backend framework</td><td>FastAPI 0.165 on Uvicorn 0.55</td></tr>
+  <tr><td>Database</td><td>PostgreSQL 18 with psycopg 3.3</td></tr>
+  <tr><td>Vector database</td><td>ChromaDB 1.5</td></tr>
+  <tr><td>Document processing</td><td>PyMuPDF 2.2</td></tr>
+  <tr><td>Embeddings</td><td>fastembed 0.9 with BAAI/bge-small-en-v1.5 (384 dimensions)</td></tr>
+  <tr><td>AI model</td><td>Claude via the anthropic SDK 2.17, or Ollama with qwen2.5:3b</td></tr>
+  <tr><td>Mobile framework</td><td>Expo SDK 58, React Native 0.88, React 19, expo-router</td></tr>
+  <tr><td>Runtime for tooling</td><td>Node.js 22 or later with npm</td></tr>
+  <tr><td>Testing</td><td>pytest 9.2, httpx 0.29</td></tr>
+  <tr><td>Client</td><td>Android 10+ or iOS 16+ with Expo Go, or a modern web browser</td></tr>
+  <tr><td>Development tools</td><td>Visual Studio Code, Git, Xcode iOS Simulator / Android Emulator, Homebrew</td></tr>
+</table>
+
+<h2>Hardware Requirements Specification</h2>
+<table>
+  <caption>Hardware requirements</caption>
+  <thead><tr><th style="width:24%">Component</th><th>Server (minimum)</th><th>Server (recommended)</th><th>Client</th></tr></thead>
+  <tr><td>Processor</td><td>64-bit dual-core 2 GHz (x86-64 or ARM64)</td><td>Quad-core or Apple M-series</td><td>Any smartphone from the last five years</td></tr>
+  <tr><td>Memory</td><td>8 GB RAM</td><td>16 GB RAM (for a local AI model)</td><td>3 GB RAM</td></tr>
+  <tr><td>Storage</td><td>10 GB free (software, models, database, uploads)</td><td>50 GB SSD</td><td>200 MB free</td></tr>
+  <tr><td>Network</td><td>Wi-Fi or Ethernet; internet for Claude</td><td>Wired LAN, static IP, HTTPS</td><td>Wi-Fi or mobile data</td></tr>
+  <tr><td>GPU</td><td>Not required</td><td>Optional, speeds up a local model</td><td>—</td></tr>
+  <tr><td>Display</td><td>—</td><td>—</td><td>Any phone screen; 1280×720 or more for the web</td></tr>
+</table>
+<p>The system was developed and tested on a laptop with an Apple M-series processor and 8 GB of memory.</p>
+
+<h2>Tools, Platforms</h2>
+<h3>Front End Tool</h3>
+<p><b>React Native</b> is an open-source framework from Meta for building native mobile applications with JavaScript and React. Components such as <code>View</code>, <code>Text</code> and <code>Pressable</code> are rendered as real native views on Android and iOS, and as HTML elements on the web through React Native Web. React’s component model lets the interface be built from small reusable pieces (cards, buttons, answer bubbles), and hooks such as <code>useState</code> and <code>useEffect</code> manage state and data loading.</p>
+<p><b>Expo</b> is a platform and set of libraries built on React Native. Expo SDK 58 provides ready modules used by this app: <code>expo-secure-store</code> to keep the login token in the phone’s secure storage (Keychain on iOS, Keystore on Android), <code>expo-document-picker</code> to choose files for upload, <code>expo-file-system</code> and <code>expo-sharing</code> to download and open PDFs, <code>expo-image</code> to show document pages, and <code>@expo/vector-icons</code> for icons. <b>Expo Go</b> runs the app on a real phone by scanning a QR code, without building a store package, and the <b>marked</b> library renders the assistant’s Markdown answers. <b>expo-router</b> provides file-based navigation: every file under <code>src/app</code> is a screen, with folders such as <code>(tabs)</code> and <code>subject/[id]</code> mapping directly to routes, which made the 26 screens of the app easy to organise.</p>
+
+<h3>Back End Tool</h3>
+<p><b>Python 3.13</b> was chosen for the backend because the AI and document-processing ecosystem (PyMuPDF, fastembed, ChromaDB, the Anthropic SDK) is strongest in Python.</p>
+<p><b>FastAPI</b> is a modern Python web framework for building APIs. Each endpoint is a Python function with type hints; FastAPI uses them to validate requests with <b>Pydantic</b> models, convert results to JSON, inject dependencies such as the current user (<code>Depends(current_user)</code>), and generate OpenAPI documentation. <b>Uvicorn</b> is the ASGI server that runs the application.</p>
+<p><b>PostgreSQL 18</b> is an advanced open-source relational database. It provides transactions, foreign keys, check and unique constraints, JSONB columns (used for answer sources and quiz options), expression indexes (used for case-insensitive register numbers) and window and aggregate functions used in analytics. The backend uses <b>psycopg 3</b> with plain parameterised SQL.</p>
+<p><b>ChromaDB</b> is an open-source vector database. It stores each chunk’s text, vector and metadata on disk, builds an HNSW index for fast approximate nearest-neighbour search using cosine distance, and filters results by metadata, which is how the system searches only the approved documents of one subject.</p>
+<p><b>fastembed</b> runs embedding models with ONNX Runtime on the CPU. The model <b>BAAI/bge-small-en-v1.5</b> converts text into 384-dimensional vectors such that passages with similar meaning have nearby vectors; it is small enough (about 130 MB) to run on a laptop.</p>
+<p><b>PyMuPDF</b> reads PDF files: text with layout and font information (used for heading detection), page rendering to PNG images, and conversion of Word documents to PDF.</p>
+<p><b>Claude</b>, a large language model by Anthropic, is used through the <b>anthropic</b> Python SDK. It writes answers with built-in citations of the supplied excerpts, writes quiz questions as JSON that follows a schema, and marks short answers. <b>Ollama</b> runs open models such as <i>qwen2.5:3b</i> on the server as a free alternative; it is selected by setting <code>AI_PROVIDER=ollama</code>.</p>
+<p><b>pytest</b> with <b>httpx</b> is used for automated testing of the API.</p>
+
+<h3>Operating System</h3>
+<p>The system was developed on <b>macOS</b> (Apple Silicon), which runs all server components natively through Homebrew and provides the Xcode iOS Simulator. All server components are cross-platform and also run on <b>Linux</b>, which is the usual choice for a college server. The client runs on <b>Android</b> and <b>iOS</b> phones through Expo Go and in any modern browser on Windows, macOS or Linux. A single script, <code>start.sh</code>, sets up and starts the database, the API (port 8000) and the Expo server (port 8081), and stops them on Ctrl+C.</p>

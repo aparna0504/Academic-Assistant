@@ -1,0 +1,741 @@
+<h2>Object-Oriented Design – UML Diagrams</h2>
+<p>The Unified Modeling Language (UML) is a standard visual language for specifying, constructing and documenting software systems. UML diagrams fall into two groups: <i>structural</i> diagrams, which show the static parts of the system (classes, objects, components, packages, deployment), and <i>behavioural</i> diagrams, which show how the system behaves over time (use cases, activities, interactions and states). The diagrams in this section describe the design of the Academic Assistant from both points of view.</p>
+
+<h3>Use Case Diagram</h3>
+<p>A use case diagram shows the actors who interact with the system and the use cases (goals) each actor can achieve. The system has four human actors — Student, Faculty, HOD and Administrator — and one external system actor, the AI model. The HOD can also teach subjects and therefore inherits the Faculty use cases for the subjects they are assigned.</p>
+<figure>
+<pre class="mermaid">
+flowchart LR
+    ST(["👤 Student"])
+    FA(["👤 Faculty"])
+    HO(["👤 HOD"])
+    AD(["👤 Administrator"])
+    AI(["⚙ AI model"])
+    subgraph SYS["Academic Assistant System"]
+        direction TB
+        U1([Register / log in])
+        U2([Read and download material])
+        U3([Ask the AI assistant])
+        U4([Rate an answer])
+        U5([Make a practice quiz])
+        U6([Take an examination])
+        U7([View progress and weak topics])
+        U8([Upload and version material])
+        U9([Manage topics])
+        U10([Generate and approve exam questions])
+        U11([Mark short answers])
+        U12([Review, correct and pin answers])
+        U13([View class performance])
+        U14([Approve material])
+        U15([View department report])
+        U16([Approve registrations and manage accounts])
+        U17([Manage courses, subjects and teachers])
+        U18([Change settings])
+        U19([View usage reports and audit log])
+        U20([Receive notifications])
+    end
+    ST --- U1 & U2 & U3 & U4 & U5 & U6 & U7 & U20
+    FA --- U1 & U8 & U9 & U10 & U11 & U12 & U13 & U20
+    HO --- U14 & U15
+    HO -. "inherits Faculty" .-> FA
+    AD --- U16 & U17 & U18 & U19
+    U3 --- AI
+    U5 --- AI
+    U10 --- AI
+    U11 --- AI
+</pre>
+<figcaption>Use case diagram of the system</figcaption>
+</figure>
+<table>
+  <caption>Use case description — Ask the AI assistant</caption>
+  <tr><th style="width:24%">Use case</th><td>Ask the AI assistant</td></tr>
+  <tr><th>Actors</th><td>Student (primary), AI model (secondary)</td></tr>
+  <tr><th>Pre-condition</th><td>The student is logged in, the subject belongs to the student’s course and semester, and the subject has at least one approved document.</td></tr>
+  <tr><th>Main flow</th><td>1. The student opens a subject and types a question. 2. The system checks the daily limit. 3. The system retrieves the closest chunks of the subject’s approved notes. 4. The AI writes an answer from those chunks with citations. 5. The system shows the answer with numbered source links and saves it. 6. The student may tap a source to open that page, ask a follow-up question or rate the answer.</td></tr>
+  <tr><th>Alternative flows</th><td>3a. No approved notes: the system says the subject has no approved notes yet. 4a. The notes do not cover the question: the answer says so. 4b. The AI is unavailable: the system shows the closest passages and explains why there is no written answer. 2a. Daily limit reached: the system asks the student to try again tomorrow.</td></tr>
+  <tr><th>Post-condition</th><td>The question, answer, sources and topic are stored, and appear in the student’s chat history and in the teacher’s review list.</td></tr>
+</table>
+<table>
+  <caption>Use case description — Generate and approve exam questions</caption>
+  <tr><th style="width:24%">Use case</th><td>Generate and approve exam questions</td></tr>
+  <tr><th>Actors</th><td>Faculty (primary), AI model (secondary)</td></tr>
+  <tr><th>Pre-condition</th><td>The teacher is assigned to the subject and the subject (or chosen module) has approved notes.</td></tr>
+  <tr><th>Main flow</th><td>1. The teacher chooses a module or topics, the number of multiple-choice and short-answer questions, the time limit and, optionally, the past-paper style. 2. The AI writes the questions from the notes. 3. The quiz is saved as a draft with every AI question waiting for a decision. 4. The teacher approves, edits or rejects each question and may add questions by hand. 5. The teacher publishes the examination. 6. Students of the class are notified.</td></tr>
+  <tr><th>Alternative flows</th><td>5a. Some questions are still undecided: publishing is refused until every question is approved or rejected. 2a. The AI fails or returns invalid questions: invalid questions are dropped, and an error is shown if none remain.</td></tr>
+  <tr><th>Post-condition</th><td>A published examination with only approved questions, visible to the students of the subject.</td></tr>
+</table>
+
+<h3>Activity Diagram</h3>
+<p>An activity diagram shows the flow of control from one activity to another, including decisions, parallel paths and the start and end of a process. Figures below show three important workflows.</p>
+<figure>
+<pre class="mermaid">
+flowchart TD
+    S((●)) --> A[Student opens subject and types question]
+    A --> B{Daily AI limit<br/>reached?}
+    B -- Yes --> B1[Show 'try again tomorrow'] --> E((◉))
+    B -- No --> C{Subject has<br/>approved notes?}
+    C -- No --> C1[Show 'no approved notes yet'] --> E
+    C -- Yes --> D[Embed question and earlier questions]
+    D --> F[Retrieve top 8 chunks from approved documents]
+    F --> G[Find closest topic]
+    G --> H{AI available?}
+    H -- No --> H1[Save and show closest passages with a notice] --> E
+    H -- Yes --> I[AI writes answer only from chunks]
+    I --> J[Turn citations into page links]
+    J --> K[Save question, answer, sources and topic]
+    K --> L[Show answer with sources]
+    L --> M{Student action}
+    M -- Opens source --> N[Show the cited page] --> E
+    M -- Rates answer --> O[Save rating and comment] --> E
+    M -- Follow-up --> A
+</pre>
+<figcaption>Activity diagram — asking the AI assistant</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+flowchart TD
+    S((●)) --> A[Teacher chooses module, topics,<br/>question counts and time]
+    A --> B[AI writes questions from notes]
+    B --> C[Draft saved; AI questions await decision]
+    C --> D{For each question}
+    D -- Approve --> D1[Mark approved]
+    D -- Edit --> D2[Change text, options, answer key]
+    D -- Reject --> D3[Mark rejected]
+    D1 & D2 & D3 --> F{All decided and<br/>at least one approved?}
+    F -- No --> D
+    F -- Yes --> G[Publish; class notified]
+    G --> H[Students take exam]
+    H --> I[MCQs marked automatically;<br/>AI marks short answers]
+    I --> J{Teacher checks marks}
+    J -- Change --> K[Teacher sets mark and feedback]
+    K --> J
+    J -- Done --> L[Close exam; results released]
+    L --> E((◉))
+</pre>
+<figcaption>Activity diagram — examination from draft to results</figcaption>
+</figure>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    S((●)) --> A[Student fills name, college e-mail,<br/>register number, password, course, semester]
+    A --> B{College e-mail and<br/>unique register number?}
+    B -- No --> B1[Show error] --> A
+    B -- Yes --> C[Account created, not approved]
+    C --> D[Administrators notified]
+    D --> E{Administrator decision}
+    E -- Reject --> F[Registration deleted] --> X((◉))
+    E -- Approve --> G[Account approved]
+    G --> H[Student logs in] --> X
+</pre>
+<figcaption>Activity diagram — student registration and approval</figcaption>
+</figure>
+
+<h3>Class Diagram</h3>
+<p>A class diagram shows the classes of the system with their attributes and operations, and the associations between them. The backend is written mostly in functions grouped by module, with Pydantic models for request bodies; the class diagram below models the domain entities and the main operations the system performs on them, as implemented by the API modules.</p>
+<figure>
+<pre class="mermaid">
+classDiagram
+    direction TB
+    class User {
+        +int id
+        +String name
+        +String email
+        -String passwordHash
+        +Role role
+        +int semester
+        +String registerNumber
+        +bool active
+        +bool approved
+        +login(email, password) Token
+        +logout()
+        +changePassword(current, new)
+    }
+    class Course {
+        +int id
+        +String name
+        +int semesters
+    }
+    class Subject {
+        +int id
+        +int semester
+        +String name
+        +setTeachers(users)
+    }
+    class Topic {
+        +int id
+        +String name
+    }
+    class Document {
+        +int id
+        +String title
+        +Kind kind
+        +int module
+        +Status status
+        +int version
+        +int series
+        +int pageCount
+        +upload(file)
+        +decide(approve)
+        +restore()
+        +pageImage(n) PNG
+    }
+    class Chunk {
+        +String id
+        +int page
+        +String section
+        +String content
+        +float[384] vector
+    }
+    class Question {
+        +int id
+        +int chatId
+        +String question
+        +String answer
+        +Source[] sources
+        +bool helpful
+        +String correction
+        +bool pinned
+        +ask() Answer
+        +giveFeedback(helpful, comment)
+        +correct(text, pinned)
+    }
+    class Quiz {
+        +int id
+        +String title
+        +bool practice
+        +int minutes
+        +QuizStatus status
+        +generate(module, topics, mcq, short)
+        +publish()
+        +close()
+    }
+    class QuizQuestion {
+        +int id
+        +String question
+        +String[] options
+        +String answer
+        +int marks
+        +bool approved
+    }
+    class Attempt {
+        +int id
+        +DateTime deadline
+        +DateTime submittedAt
+        +saveAnswer(question, text)
+        +submit()
+        +result() Score
+    }
+    class Response {
+        +String response
+        +decimal score
+        +String feedback
+        +mark(score, feedback, teacher)
+    }
+    class Notification {
+        +String message
+        +String link
+        +bool read
+    }
+    Course "1" --> "*" Subject : contains
+    Course "1" --> "*" User : enrols
+    User "*" -- "*" Subject : teaches
+    Subject "1" *-- "*" Topic
+    Subject "1" o-- "*" Document
+    Document "1" *-- "*" Chunk
+    User "1" --> "*" Question : asks
+    Question "*" --> "0..1" Topic
+    Question "*" --> "*" Chunk : cites
+    Subject "1" o-- "*" Quiz
+    Quiz "1" *-- "*" QuizQuestion
+    QuizQuestion "*" --> "0..1" Topic
+    Quiz "1" --> "*" Attempt
+    User "1" --> "*" Attempt : makes
+    Attempt "1" *-- "*" Response
+    Response "*" --> "1" QuizQuestion
+    User "1" --> "*" Notification : receives
+</pre>
+<figcaption>Class diagram of the domain model</figcaption>
+</figure>
+
+<h3>Object Diagram</h3>
+<p>An object diagram shows a snapshot of objects (instances of classes) and the links between them at one moment. The snapshot below was taken from the running system after the faculty member had marked an examination: a student, Riya, has taken the “Transactions test” in Database Management Systems and her short answer was marked 2.5 out of 4 by the teacher.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TB
+    mca["<u>mca : Course</u><hr/>name = 'MCA'<br/>semesters = 4"]
+    dbms["<u>dbms : Subject</u><hr/>id = 1<br/>name = 'Database Management Systems'<br/>semester = 1"]
+    riya["<u>riya : User</u><hr/>role = student<br/>registerNumber = 'MCA24-017'<br/>approved = true"]
+    fac["<u>faculty : User</u><hr/>role = faculty"]
+    doc["<u>transactions : Document</u><hr/>id = 5<br/>title = 'DBMS-transactions'<br/>module = 2<br/>status = approved"]
+    quiz["<u>test : Quiz</u><hr/>id = 3<br/>title = 'Transactions test'<br/>minutes = 30<br/>status = closed"]
+    q5["<u>q5 : QuizQuestion</u><hr/>question = 'Explain the four ACID properties…'<br/>marks = 4"]
+    att["<u>a2 : Attempt</u><hr/>id = 2<br/>result = 5.5 / 8"]
+    r5["<u>r5 : Response</u><hr/>score = 2.5<br/>feedback = 'Consistency is missing.'"]
+    mca --- dbms
+    mca --- riya
+    fac ---|teaches| dbms
+    dbms --- doc
+    dbms --- quiz
+    quiz --- q5
+    riya --- att
+    quiz --- att
+    att --- r5
+    r5 --- q5
+    r5 ---|marked_by| fac
+</pre>
+<figcaption>Object diagram — a marked examination</figcaption>
+</figure>
+
+<h3>Sequence Diagram</h3>
+<p>A sequence diagram shows how objects interact over time, with messages arranged in the order they are sent. The following diagrams show the four most important interactions in the system.</p>
+<figure class="medium">
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant App as Mobile app
+    participant API as auth.py
+    participant DB as PostgreSQL
+    U->>App: Enter e-mail and password
+    App->>API: POST /api/login
+    API->>API: Check failures in last 10 min (< 8)
+    API->>DB: Read settings.college_domain
+    API->>DB: SELECT user by e-mail
+    API->>API: scrypt(password, salt) == hash ?
+    alt wrong e-mail or password
+        API-->>App: 401 Wrong email or password
+    else not approved
+        API-->>App: 403 Not approved yet
+    else success
+        API->>DB: INSERT session (sha256(token), 30 days)
+        API-->>App: { token }
+        App->>App: Store token in SecureStore
+        App->>API: GET /api/me (Bearer token)
+        API-->>App: name, role, course, semester
+        App-->>U: Role-specific home screen
+    end
+</pre>
+<figcaption>Sequence diagram — login</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor S as Student
+    participant App as Mobile app
+    participant AS as assistant.py
+    participant SR as search.py
+    participant CH as ChromaDB
+    participant AN as answer.py
+    participant AI as AI model
+    participant DB as PostgreSQL
+    S->>App: Type question
+    App->>AS: POST /subjects/{id}/ask {question, chat_id}
+    AS->>DB: Check subject access and daily limit
+    AS->>DB: Load earlier questions of the chat
+    AS->>SR: find_chunks(question, subject, earlier)
+    SR->>DB: Approved document ids
+    SR->>SR: Embed question (bge-small)
+    SR->>CH: query(vectors, top 8, document_id in approved)
+    CH-->>SR: chunks with page and section
+    SR->>SR: Closest topic
+    SR-->>AS: chunks, topic
+    AS->>AN: answer(question, chunks, history)
+    AN->>AI: system prompt + chunks as cited documents
+    AI-->>AN: text blocks with citations
+    AN->>AN: Citations → [n](#source-n) links
+    AN-->>AS: text, sources
+    AS->>DB: INSERT question, answer, sources, topic
+    AS-->>App: answer with sources
+    App-->>S: Answer with numbered page links
+</pre>
+<figcaption>Sequence diagram — asking a question</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor F as Faculty
+    participant App as Mobile app
+    participant DO as documents.py
+    participant IN as ingest.py
+    participant SR as search.py
+    participant CH as ChromaDB
+    participant DB as PostgreSQL
+    actor H as HOD
+    F->>App: Choose file, title, kind, module
+    App->>DO: POST /subjects/{id}/documents (multipart)
+    DO->>DB: Is this user a teacher of the subject?
+    DO->>IN: to_pdf(file) and read_pages()
+    IN-->>DO: cleaned pages, headings
+    DO->>IN: make_chunks(pages, headings)
+    DO->>SR: embed_chunks(chunks)
+    DO->>DB: INSERT document (pending or approved)
+    DO->>CH: save_chunks(document id, chunks, vectors)
+    DO->>DO: Save uploads/{id}.pdf
+    alt HOD approval required
+        DO->>DB: Notify HOD
+        H->>DO: PUT /documents/{id}/decision approve
+    end
+    DO->>DB: Older version replaced, its chunks deleted
+    DO->>DB: Notify students of the class, write audit log
+    DO-->>App: Uploaded
+</pre>
+<figcaption>Sequence diagram — uploading material</figcaption>
+</figure>
+<figure>
+<pre class="mermaid">
+sequenceDiagram
+    autonumber
+    actor S as Student
+    actor F as Faculty
+    participant App as Mobile app
+    participant QZ as quizzes.py
+    participant QA as quiz_ai.py
+    participant AI as AI model
+    participant DB as PostgreSQL
+    S->>App: Start exam
+    App->>QZ: POST /quizzes/{id}/start
+    QZ->>DB: INSERT attempt (deadline = now + minutes)
+    loop each question
+        S->>App: Answer
+        App->>QZ: PUT /attempts/{a}/answers/{q}
+        QZ->>DB: Save response if before deadline
+    end
+    S->>App: Hand in
+    App->>QZ: POST /attempts/{a}/submit
+    QZ->>DB: Set submitted_at
+    App->>QZ: GET /attempts/{a} (result screen)
+    QZ->>DB: settle(), mark MCQs
+    QZ->>QA: mark_short_answers(attempt)
+    QA->>AI: answer key + student answers
+    AI-->>QA: score and feedback
+    QA->>DB: UPDATE responses WHERE score IS NULL
+    F->>App: Open Mark answers
+    App->>QZ: GET /quizzes/{id}/marking
+    F->>App: Set 2.5 marks and feedback
+    App->>QZ: PUT …/answers/{q}/mark
+    QZ->>DB: score, feedback, marked_by = teacher
+    F->>App: Close exam
+    App->>QZ: PUT /quizzes/{id}/status closed
+    QZ->>DB: Notify students: results released
+</pre>
+<figcaption>Sequence diagram — taking and marking an examination</figcaption>
+</figure>
+
+<h3>Communication Diagram</h3>
+<p>A communication diagram (formerly called a collaboration diagram) shows the same kind of interaction as a sequence diagram, but emphasises the links between objects rather than the timing. Messages are numbered to show their order.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TB
+    S["<u>:Student</u>"] -- "1: ask(question)" --> APP["<u>:MobileApp</u>"]
+    APP -- "2: POST /ask" --> AS["<u>:Assistant</u>"]
+    AS -- "3: checkLimit()<br/>9: saveQuestion()" --> DB["<u>:PostgreSQL</u>"]
+    AS -- "4: findChunks()" --> SR["<u>:Search</u>"]
+    SR -- "5: query(vectors)" --> CH["<u>:ChromaDB</u>"]
+    AS -- "6: answer(chunks)" --> AN["<u>:Answer</u>"]
+    AN -- "7: generate()" --> AI["<u>:AIModel</u>"]
+    AN -- "8: buildAnswer()" --> AN
+    AS -- "10: answer + sources" --> APP
+    APP -- "11: show()" --> S
+</pre>
+<figcaption>Communication diagram — asking a question</figcaption>
+</figure>
+
+<h3>State Machine Diagram</h3>
+<p>A state machine diagram shows the states an object passes through during its life and the events that cause it to change state. Four objects in this system have important life cycles: a document, a quiz, an exam attempt and a user account.</p>
+<figure class="medium">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> Pending : uploaded (HOD approval on)
+    [*] --> Approved : uploaded (approval off)
+    Pending --> Approved : HOD approves
+    Pending --> Rejected : HOD rejects
+    Approved --> Replaced : newer version approved
+    Replaced --> Approved : earlier version restored
+    Approved --> [*] : deleted
+    Rejected --> [*] : deleted
+</pre>
+<figcaption>State machine diagram — document</figcaption>
+</figure>
+<figure class="medium">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> Draft : teacher creates exam
+    [*] --> Published : student creates practice quiz
+    state Draft {
+        [*] --> Undecided
+        Undecided --> Approved : approve
+        Undecided --> Rejected : reject
+    }
+    Draft --> Published : publish [all decided, ≥1 approved]
+    Published --> Closed : teacher closes
+    Closed --> [*]
+    Draft --> [*] : deleted
+</pre>
+<figcaption>State machine diagram — quiz</figcaption>
+</figure>
+<figure class="medium">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> InProgress : start (deadline set)
+    InProgress --> InProgress : save answer [before deadline]
+    InProgress --> Submitted : hand in
+    InProgress --> Submitted : deadline passed
+    Submitted --> PartlyMarked : MCQs marked
+    PartlyMarked --> Marked : AI or teacher marks short answers
+    Marked --> Marked : teacher changes a mark
+    Marked --> ResultsReleased : exam closed
+    ResultsReleased --> [*]
+</pre>
+<figcaption>State machine diagram — exam attempt</figcaption>
+</figure>
+<figure class="small">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> AwaitingApproval : student registers
+    [*] --> Active : administrator adds account
+    AwaitingApproval --> Active : administrator approves
+    AwaitingApproval --> [*] : administrator rejects
+    Active --> Blocked : administrator blocks (sessions ended)
+    Blocked --> Active : administrator unblocks
+</pre>
+<figcaption>State machine diagram — user account</figcaption>
+</figure>
+
+<h3>Interaction Overview Diagram</h3>
+<p>An interaction overview diagram combines an activity diagram with references to interactions (sequence diagrams). It gives a high-level view of how the separate interactions of a student’s session fit together.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TD
+    S((●)) --> L["ref: Login<br/>(Figure: sequence — login)"]
+    L --> D{Student chooses}
+    D -- Study --> R["ref: Read material"]
+    D -- Doubt --> Q["ref: Ask a question<br/>(Figure: sequence — asking a question)"]
+    D -- Test --> X["ref: Take an examination<br/>(Figure: sequence — taking and marking)"]
+    D -- Review --> P["ref: View progress"]
+    R --> D
+    Q --> FB{Rate answer?}
+    FB -- Yes --> RT["ref: Give feedback"] --> D
+    FB -- No --> D
+    X --> D
+    P --> E{Done?}
+    E -- No --> D
+    E -- Yes --> O["ref: Logout"] --> F((◉))
+</pre>
+<figcaption>Interaction overview diagram — a student’s session</figcaption>
+</figure>
+
+<h3>Component Diagram</h3>
+<p>A component diagram shows the physical software components of the system and the interfaces through which they depend on each other.</p>
+<figure>
+<pre class="mermaid">
+flowchart LR
+    subgraph MOB["«component» Mobile app"]
+        direction TB
+        RT["expo-router screens<br/>(tabs), subject, quiz,<br/>attempt, marks, document"]
+        UI["Shared UI<br/>ui.js, Answer.js, ClassCard.js"]
+        SES["session.js<br/>(SecureStore token)"]
+        APIJS["api.js<br/>(fetch wrapper)"]
+        RT --> UI
+        RT --> SES
+        RT --> APIJS
+    end
+    REST(("REST / JSON"))
+    subgraph BE["«component» FastAPI backend"]
+        direction TB
+        MAIN["main.py<br/>(routers, CORS, errors)"]
+        AU["auth.py / accounts.py"]
+        CO["courses.py"]
+        DOC["documents.py"]
+        ING["ingest.py"]
+        SE["search.py"]
+        ASS["assistant.py / answer.py"]
+        QZ["quizzes.py / quiz_ai.py"]
+        AN["analytics.py / activity.py"]
+        LLM["claude.py / local_ai.py"]
+        DBM["db.py"]
+        MAIN --> AU & CO & DOC & ASS & QZ & AN
+        DOC --> ING & SE
+        ASS --> SE & LLM
+        QZ --> SE & LLM
+        AU & CO & DOC & ASS & QZ & AN --> DBM
+    end
+    APIJS --> REST --> MAIN
+    DBM --> PG[("«database»<br/>PostgreSQL")]
+    SE --> CHR[("«database»<br/>ChromaDB")]
+    SE --> EMB["«library»<br/>fastembed model"]
+    ING --> PYM["«library»<br/>PyMuPDF"]
+    LLM --> CLA["«external»<br/>Anthropic API"]
+    LLM --> OLL["«external»<br/>Ollama"]
+</pre>
+<figcaption>Component diagram</figcaption>
+</figure>
+
+<h3>Composite Structure Diagram</h3>
+<p>A composite structure diagram shows the internal structure of a class or component: its parts, the ports through which it interacts with the outside, and the connectors between parts. The diagram shows the internal structure of the RAG assistant component.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart LR
+    IN(["▣ port: ask(question, chat)"])
+    OUT(["▣ port: answer + sources"])
+    subgraph RAG["«component» RAG Assistant"]
+        direction LR
+        G["guard : AccessAndLimit"]
+        H["history : ChatHistory"]
+        R["retriever : VectorRetriever"]
+        T["classifier : TopicMatcher"]
+        GEN["generator : AnswerGenerator"]
+        C["citer : CitationLinker"]
+        ST["store : QuestionStore"]
+        G --> H --> R
+        R --> T
+        R --> GEN --> C --> ST
+        T --> ST
+    end
+    IN --> G
+    ST --> OUT
+    R <--> VDB(["▣ port: vector store"])
+    GEN <--> LLM(["▣ port: LLM"])
+</pre>
+<figcaption>Composite structure diagram — RAG assistant</figcaption>
+</figure>
+
+<h3>Package Diagram</h3>
+<p>A package diagram shows how the system is organised into packages (groups of related elements) and the dependencies between them.</p>
+<figure>
+<pre class="mermaid">
+flowchart TB
+    subgraph M["📁 mobile/src"]
+        direction LR
+        subgraph APPP["📁 app (screens)"]
+            T["📁 (tabs)"]
+            SUB["📁 subject/[id]"]
+            OTH["📁 quiz · attempt · marks · start · document"]
+        end
+        COMP["📁 components<br/>ui · Answer · Material · Quizzes · Login …"]
+        CORE["📁 core<br/>api · session · hooks · theme"]
+        APPP --> COMP --> CORE
+        APPP --> CORE
+    end
+    subgraph B["📁 backend/app"]
+        direction LR
+        WEB["📁 api routers<br/>auth · accounts · courses · documents<br/>assistant · quizzes · analytics · activity"]
+        RAGP["📁 rag<br/>ingest · search · answer"]
+        AIP["📁 ai<br/>claude · local_ai · quiz_ai"]
+        DATA["📁 data<br/>db · seed"]
+        WEB --> RAGP --> AIP
+        WEB --> AIP
+        WEB --> DATA
+        RAGP --> DATA
+    end
+    TST["📁 backend/tests"] --> B
+    CORE -. "«uses» HTTP" .-> WEB
+</pre>
+<figcaption>Package diagram</figcaption>
+</figure>
+
+<h3>Deployment Diagram</h3>
+<p>A deployment diagram shows the physical nodes (hardware and execution environments) on which the software runs and the communication paths between them.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart TB
+    subgraph PH["«device» Smartphone (Android / iOS)"]
+        EG["«execution env» Expo Go / app build"]
+        A1["«artifact» Academic Assistant app"]
+        EG --- A1
+    end
+    subgraph PC["«device» Browser on PC"]
+        WB["«artifact» Web build"]
+    end
+    subgraph SV["«device» College server / laptop (macOS or Linux)"]
+        direction TB
+        UV["«execution env» Uvicorn · Python 3.13"]
+        FA["«artifact» FastAPI backend"]
+        MB["«execution env» Expo dev server / static files :8081"]
+        PG[("«database» PostgreSQL 18 :5433")]
+        CH[("«database» ChromaDB files")]
+        FS[("«file store» uploads/")]
+        OL["«execution env» Ollama :11434 (optional)"]
+        UV --- FA
+        FA --- PG & CH & FS
+        FA --- OL
+    end
+    CL["«cloud» Anthropic API"]
+    A1 -- "HTTP(S) :8000, Wi-Fi / LAN" --> FA
+    WB -- "HTTP(S) :8000" --> FA
+    WB -. "load app" .-> MB
+    FA -- "HTTPS :443" --> CL
+</pre>
+<figcaption>Deployment diagram</figcaption>
+</figure>
+
+<h3>Information Flow Diagram</h3>
+<p>An information flow diagram shows, at a high level, the exchange of information between actors and the system without showing how it is processed.</p>
+<figure class="medium">
+<pre class="mermaid">
+flowchart LR
+    FA[Faculty] -- "notes, syllabus, question papers" --> SYS[(Academic<br/>Assistant)]
+    SYS -- "cited answers, material" --> ST[Student]
+    ST -- "questions, ratings" --> SYS
+    SYS -- "students' questions and ratings" --> FA
+    FA -- "corrections, pinned answers" --> SYS
+    FA -- "exams, answer keys, marks" --> SYS
+    ST -- "exam answers" --> SYS
+    SYS -- "scores, feedback, weak topics" --> ST
+    SYS -- "class performance by topic" --> FA
+    SYS -- "subject performance, faculty activity" --> HOD[HOD]
+    HOD -- "approval decisions" --> SYS
+    AD[Administrator] -- "accounts, courses, settings" --> SYS
+    SYS -- "registrations, usage, audit log" --> AD
+    SYS -- "alerts" --> ST & FA & HOD
+</pre>
+<figcaption>Information flow diagram</figcaption>
+</figure>
+
+<h3>Profile Diagram</h3>
+<p>A profile diagram extends UML with stereotypes, tagged values and constraints specific to a domain or platform. The profile below defines the stereotypes used in this design for a RAG-based FastAPI application.</p>
+<figure class="medium">
+<pre class="mermaid">
+classDiagram
+    direction LR
+    class UMLClass {
+        &lt;&lt;metaclass&gt;&gt;
+    }
+    class UMLComponent {
+        &lt;&lt;metaclass&gt;&gt;
+    }
+    class Endpoint {
+        &lt;&lt;stereotype&gt;&gt;
+        httpMethod : String
+        path : String
+        roles : String
+    }
+    class Entity {
+        &lt;&lt;stereotype&gt;&gt;
+        table : String
+    }
+    class VectorStore {
+        &lt;&lt;stereotype&gt;&gt;
+        collection : String
+        dimensions : int
+        distance : String
+    }
+    class LLMService {
+        &lt;&lt;stereotype&gt;&gt;
+        provider : String
+        model : String
+    }
+    class Screen {
+        &lt;&lt;stereotype&gt;&gt;
+        route : String
+        roles : String
+    }
+    UMLClass <|-- Endpoint : extends
+    UMLClass <|-- Entity : extends
+    UMLComponent <|-- VectorStore : extends
+    UMLComponent <|-- LLMService : extends
+    UMLComponent <|-- Screen : extends
+</pre>
+<figcaption>Profile diagram — stereotypes used in the design</figcaption>
+</figure>

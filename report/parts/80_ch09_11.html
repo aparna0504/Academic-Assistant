@@ -1,0 +1,239 @@
+<h1 class="chapter" data-num="9" data-title="System Planning and Scheduling">System Planning and Scheduling</h1>
+
+<h2>Introduction</h2>
+<p>Project planning decides what work must be done, in what order, by when, and with what resources. Scheduling places the planned activities on a timeline, taking into account which activities depend on others. Good planning makes it possible to track progress, detect delays early and finish on time. For a single-developer academic project with a fixed submission date, planning was especially important to make sure that every phase of the SDLC received enough time and that the riskiest parts were attempted early.</p>
+
+<h2>Planning a Software Project</h2>
+<p>Software project planning starts from the scope and objectives of the project and produces estimates of effort and time, a schedule, a list of risks and a way of monitoring progress. For this project the work was planned around the five increments of the incremental model, preceded by analysis and design and followed by integration testing, documentation and demonstration.</p>
+<h3>Steps Involved in Planning a System</h3>
+<ol>
+  <li><b>Define scope and objectives:</b> the modules, roles and features to be delivered, and what is out of scope (Chapter 1).</li>
+  <li><b>Choose the process model:</b> the incremental model with five increments (Section 2.5).</li>
+  <li><b>Break down the work:</b> the phases and activities, with their dependencies, shown in Tables 9.1 and 9.2.</li>
+  <li><b>Estimate size, effort and duration:</b> using lines of code and the COCOMO model (Chapter 10) and three-point estimates for each activity (Table 9.2).</li>
+  <li><b>Identify dependencies:</b> which activities must finish before others can start.</li>
+  <li><b>Schedule:</b> place activities on a calendar as a Gantt chart and find the critical path with a PERT chart.</li>
+  <li><b>Identify risks</b> and plan responses (Table 9.3).</li>
+  <li><b>Monitor and control:</b> compare progress with the plan at each review with the guide and adjust the remaining plan.</li>
+</ol>
+
+<h2>GANNT Chart</h2>
+<p>A Gantt chart, devised by Henry Gantt, shows activities as horizontal bars against a time axis. The length of each bar is the duration of the activity, and bars that overlap show activities that run in parallel. Table 9.1 shows the project schedule over seventeen weeks; dark cells are activities on the critical path, and the light bar is documentation, done in parallel with development.</p>
+<table class="gantt keep">
+  <caption>Gantt chart of the project (weeks 1–17)</caption>
+  <thead><tr><th style="width:4%">ID</th><th style="width:31%">Activity</th><th class="c wk">1</th><th class="c wk">2</th><th class="c wk">3</th><th class="c wk">4</th><th class="c wk">5</th><th class="c wk">6</th><th class="c wk">7</th><th class="c wk">8</th><th class="c wk">9</th><th class="c wk">10</th><th class="c wk">11</th><th class="c wk">12</th><th class="c wk">13</th><th class="c wk">14</th><th class="c wk">15</th><th class="c wk">16</th><th class="c wk">17</th></tr></thead>
+<tr><td>A</td><td>Requirement analysis</td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>B</td><td>Analysis and feasibility</td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>C</td><td>System design</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>D</td><td>Increment 1: users, courses, documents</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>E</td><td>Increment 2: ingestion and RAG</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>F</td><td>Increment 3: feedback and quizzes</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>G</td><td>Increment 4: assessment and analytics</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>H</td><td>Increment 5: alerts and administration</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td></tr>
+<tr><td>I</td><td>Integration and system testing</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td><td class="wk on crit"></td><td class="wk"></td></tr>
+<tr><td>J</td><td>Documentation and report</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk on"></td><td class="wk"></td></tr>
+<tr><td>K</td><td>Deployment and demonstration</td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk"></td><td class="wk on crit"></td></tr>
+</table>
+
+<h2>PERT Chart</h2>
+<p>The Program Evaluation and Review Technique (PERT) represents a project as a network of activities and events and accounts for uncertainty in durations. For each activity three estimates are made: optimistic (<i>a</i>), most likely (<i>m</i>) and pessimistic (<i>b</i>). The expected time is <i>t<sub>e</sub></i> = (<i>a</i> + 4<i>m</i> + <i>b</i>) / 6 and the variance is σ² = ((<i>b</i> − <i>a</i>) / 6)². The longest path through the network is the <b>critical path</b>; any delay on it delays the whole project.</p>
+<table>
+  <caption>PERT estimates (in weeks)</caption>
+  <thead><tr><th style="width:6%">ID</th><th>Activity</th><th class="c">Pred.</th><th class="c">a</th><th class="c">m</th><th class="c">b</th><th class="c">t<sub>e</sub></th><th class="c">σ²</th></tr></thead>
+  <tr><td>A</td><td>Requirement analysis</td><td class="c">—</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">2.00</td><td class="c">0.111</td></tr>
+  <tr><td>B</td><td>Analysis and feasibility</td><td class="c">A</td><td class="c">0.5</td><td class="c">1</td><td class="c">2</td><td class="c">1.08</td><td class="c">0.062</td></tr>
+  <tr><td>C</td><td>System design</td><td class="c">B</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">2.00</td><td class="c">0.111</td></tr>
+  <tr><td>D</td><td>Increment 1</td><td class="c">C</td><td class="c">1.5</td><td class="c">2</td><td class="c">3</td><td class="c">2.08</td><td class="c">0.062</td></tr>
+  <tr><td>E</td><td>Increment 2</td><td class="c">D</td><td class="c">1.5</td><td class="c">2</td><td class="c">3</td><td class="c">2.08</td><td class="c">0.062</td></tr>
+  <tr><td>F</td><td>Increment 3</td><td class="c">E</td><td class="c">1</td><td class="c">2</td><td class="c">3</td><td class="c">2.00</td><td class="c">0.111</td></tr>
+  <tr><td>G</td><td>Increment 4</td><td class="c">F</td><td class="c">1.5</td><td class="c">2</td><td class="c">3</td><td class="c">2.08</td><td class="c">0.062</td></tr>
+  <tr><td>H</td><td>Increment 5</td><td class="c">G</td><td class="c">0.5</td><td class="c">1</td><td class="c">2</td><td class="c">1.08</td><td class="c">0.062</td></tr>
+  <tr><td>I</td><td>Integration and system testing</td><td class="c">H</td><td class="c">1</td><td class="c">1.5</td><td class="c">2</td><td class="c">1.50</td><td class="c">0.028</td></tr>
+  <tr><td>J</td><td>Documentation and report</td><td class="c">C</td><td class="c">3</td><td class="c">4</td><td class="c">6</td><td class="c">4.17</td><td class="c">0.250</td></tr>
+  <tr><td>K</td><td>Deployment and demonstration</td><td class="c">I, J</td><td class="c">0.5</td><td class="c">1</td><td class="c">1</td><td class="c">0.92</td><td class="c">0.007</td></tr>
+</table>
+<figure>
+<svg viewBox="0 0 640 290" xmlns="http://www.w3.org/2000/svg" style="width:150mm;font-family:Times New Roman">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b00020"/></marker><marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#555"/></marker></defs>
+<line x1="66.0" y1="60.0" x2="124.0" y2="60.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="95.0" y="52.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">A</tspan> 2.00</text>
+<line x1="176.0" y1="60.0" x2="234.0" y2="60.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="205.0" y="52.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">B</tspan> 1.08</text>
+<line x1="286.0" y1="60.0" x2="344.0" y2="60.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="315.0" y="52.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">C</tspan> 2.00</text>
+<line x1="396.0" y1="60.0" x2="454.0" y2="60.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="425.0" y="52.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">D</tspan> 2.08</text>
+<line x1="506.0" y1="60.0" x2="564.0" y2="60.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="535.0" y="52.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">E</tspan> 2.08</text>
+<line x1="590.0" y1="86.0" x2="590.0" y2="204.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="598.0" y="149.0" font-size="13" text-anchor="start" fill="#b00020"><tspan font-weight="bold">F</tspan> 2.00</text>
+<line x1="564.0" y1="230.0" x2="506.0" y2="230.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="535.0" y="222.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">G</tspan> 2.08</text>
+<line x1="454.0" y1="230.0" x2="396.0" y2="230.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="425.0" y="222.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">H</tspan> 1.08</text>
+<line x1="344.0" y1="230.0" x2="286.0" y2="230.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="315.0" y="222.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">I</tspan> 1.50</text>
+<line x1="234.0" y1="230.0" x2="176.0" y2="230.0" stroke="#b00020" stroke-width="2.4" marker-end="url(#ar)"/>
+<text x="205.0" y="222.0" font-size="13" text-anchor="middle" fill="#b00020"><tspan font-weight="bold">K</tspan> 0.92</text>
+<line x1="355.9" y1="81.8" x2="274.1" y2="208.2" stroke="#555" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#ag)"/>
+<text x="305.0" y="145.0" font-size="13" text-anchor="end" fill="#555"><tspan font-weight="bold">J</tspan> 4.17 (slack 6.65)</text>
+<circle cx="40" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="40" y="57" font-size="13" font-weight="bold" text-anchor="middle">Start</text>
+<text x="40" y="73" font-size="11.5" text-anchor="middle">ES 0</text>
+<circle cx="150" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="150" y="57" font-size="13" font-weight="bold" text-anchor="middle">1</text>
+<text x="150" y="73" font-size="11.5" text-anchor="middle">ES 2.00</text>
+<circle cx="260" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="260" y="57" font-size="13" font-weight="bold" text-anchor="middle">2</text>
+<text x="260" y="73" font-size="11.5" text-anchor="middle">ES 3.08</text>
+<circle cx="370" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="370" y="57" font-size="13" font-weight="bold" text-anchor="middle">3</text>
+<text x="370" y="73" font-size="11.5" text-anchor="middle">ES 5.08</text>
+<circle cx="480" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="480" y="57" font-size="13" font-weight="bold" text-anchor="middle">4</text>
+<text x="480" y="73" font-size="11.5" text-anchor="middle">ES 7.16</text>
+<circle cx="590" cy="60" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="590" y="57" font-size="13" font-weight="bold" text-anchor="middle">5</text>
+<text x="590" y="73" font-size="11.5" text-anchor="middle">ES 9.24</text>
+<circle cx="590" cy="230" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="590" y="227" font-size="13" font-weight="bold" text-anchor="middle">6</text>
+<text x="590" y="243" font-size="11.5" text-anchor="middle">ES 11.24</text>
+<circle cx="480" cy="230" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="480" y="227" font-size="13" font-weight="bold" text-anchor="middle">7</text>
+<text x="480" y="243" font-size="11.5" text-anchor="middle">ES 13.32</text>
+<circle cx="370" cy="230" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="370" y="227" font-size="13" font-weight="bold" text-anchor="middle">8</text>
+<text x="370" y="243" font-size="11.5" text-anchor="middle">ES 14.40</text>
+<circle cx="260" cy="230" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="260" y="227" font-size="13" font-weight="bold" text-anchor="middle">9</text>
+<text x="260" y="243" font-size="11.5" text-anchor="middle">ES 15.90</text>
+<circle cx="150" cy="230" r="26" fill="#fff" stroke="#000" stroke-width="1.3"/>
+<text x="150" y="227" font-size="13" font-weight="bold" text-anchor="middle">End</text>
+<text x="150" y="243" font-size="11.5" text-anchor="middle">ES 16.82</text>
+</svg>
+<figcaption>PERT network with the critical path highlighted</figcaption>
+</figure>
+<p>The critical path is <b>A → B → C → D → E → F → G → H → I → K</b>, with an expected length of 2.00 + 1.08 + 2.00 + 2.08 + 2.08 + 2.00 + 2.08 + 1.08 + 1.50 + 0.92 = <b>16.82 weeks</b>. The variance of the critical path is the sum of the variances of its activities, 0.678, so its standard deviation is σ = √0.678 ≈ 0.82 weeks. Documentation (J) is not critical: it can start after design and has 6.65 weeks of slack.</p>
+<p>The probability of completing the project within <i>T</i> weeks is found from Z = (<i>T</i> − 16.82) / 0.82. For <i>T</i> = 17 weeks, Z ≈ 0.22, giving a probability of about 59%; for <i>T</i> = 18 weeks, Z ≈ 1.44, giving about 92%. The schedule therefore allowed one week of buffer before the submission date.</p>
+<table class="keep">
+  <caption>Main project risks and responses</caption>
+  <thead><tr><th style="width:30%">Risk</th><th style="width:14%">Impact</th><th>Response</th></tr></thead>
+  <tr><td>RAG answers not good enough on a laptop</td><td>High</td><td>Built the pipeline early (Increment 2); tuned chunking and retrieval; kept a choice of AI providers.</td></tr>
+  <tr><td>No internet or API key during the demonstration</td><td>High</td><td>Added the local Ollama model as an alternative.</td></tr>
+  <tr><td>Learning new frameworks takes longer than planned</td><td>Medium</td><td>Used mature, well-documented tools; small prototypes before each increment.</td></tr>
+  <tr><td>Requirements change after reviews</td><td>Medium</td><td>Incremental model; changes scheduled into later increments.</td></tr>
+</table>
+
+<h1 class="chapter" data-num="10" data-title="System Cost Estimation">System Cost Estimation</h1>
+
+<h2>Introduction</h2>
+<p>Software cost estimation predicts the effort, time and money needed to develop a software system. Estimates are used to decide whether a project is worth doing, to plan the schedule and staffing, and to set a budget. The two most common size-based approaches are <b>Lines of Code (LOC)</b> estimation, which measures the size of the delivered source code, and <b>Function Point (FP)</b> estimation, which measures the functionality delivered to the user.</p>
+<p>For this project, <b>LOC-based estimation with the basic COCOMO model</b> was used. Because the system has been completed, its actual size can be measured exactly, which makes LOC a reliable size measure for estimating what the system would cost to develop.</p>
+
+<h2>LOC Based Estimation</h2>
+<h3>Size of the system</h3>
+<p>Size was measured as non-blank lines of delivered source code, excluding third-party libraries and automated tests.</p>
+<table>
+  <caption>Lines of code by component</caption>
+  <thead><tr><th>Component</th><th class="c">Files</th><th class="c">Non-blank LOC</th></tr></thead>
+  <tr><td>Backend (Python, FastAPI)</td><td class="c">19</td><td class="c">2,068</td></tr>
+  <tr><td>Mobile app (JavaScript, React Native)</td><td class="c">46</td><td class="c">4,142</td></tr>
+  <tr><td>Start-up script (Bash)</td><td class="c">1</td><td class="c">52</td></tr>
+  <tr><th>Total delivered source code</th><th class="c">66</th><th class="c">6,262</th></tr>
+  <tr><td><i>Automated tests (not counted)</i></td><td class="c">3</td><td class="c">493</td></tr>
+</table>
+<p>The size is therefore <b>KLOC = 6.262</b>.</p>
+
+<h3>COCOMO model</h3>
+<p>The Constructive Cost Model (COCOMO), developed by Barry Boehm, estimates effort from size. The basic model uses</p>
+<p class="center"><b>Effort E = a × (KLOC)<sup>b</sup> person-months</b> &nbsp;&nbsp;and&nbsp;&nbsp; <b>Development time D = c × E<sup>d</sup> months</b></p>
+<p>where the constants depend on the project class. This project is <b>organic</b>: a small project, developed by a small team in a familiar environment, with flexible requirements and no tight hardware constraints. For organic projects, a = 2.4, b = 1.05, c = 2.5 and d = 0.38.</p>
+<table>
+  <caption>Basic COCOMO constants</caption>
+  <thead><tr><th>Project class</th><th class="c">a</th><th class="c">b</th><th class="c">c</th><th class="c">d</th></tr></thead>
+  <tr><td><b>Organic</b></td><td class="c">2.4</td><td class="c">1.05</td><td class="c">2.5</td><td class="c">0.38</td></tr>
+  <tr><td>Semi-detached</td><td class="c">3.0</td><td class="c">1.12</td><td class="c">2.5</td><td class="c">0.35</td></tr>
+  <tr><td>Embedded</td><td class="c">3.6</td><td class="c">1.20</td><td class="c">2.5</td><td class="c">0.32</td></tr>
+</table>
+<h3>Calculation</h3>
+<ol>
+  <li><b>Effort:</b> E = 2.4 × (6.262)<sup>1.05</sup> = 2.4 × 6.863 = <b>16.47 person-months</b></li>
+  <li><b>Development time:</b> D = 2.5 × (16.47)<sup>0.38</sup> = 2.5 × 2.900 = <b>7.25 months</b></li>
+  <li><b>Average staff:</b> S = E / D = 16.47 / 7.25 = <b>2.27 persons</b></li>
+  <li><b>Productivity:</b> P = LOC / E = 6,262 / 16.47 = <b>380 LOC per person-month</b></li>
+</ol>
+<h3>Development cost</h3>
+<p>Assuming an average cost of ₹25,000 per person-month for a junior developer (salary and overheads),</p>
+<p class="center"><b>Development cost = 16.47 × ₹25,000 ≈ ₹4,11,750</b></p>
+<table>
+  <caption>Summary of the estimate</caption>
+  <thead><tr><th>Item</th><th class="c">Value</th></tr></thead>
+  <tr><td>Size</td><td class="c">6.262 KLOC</td></tr>
+  <tr><td>Effort</td><td class="c">16.47 person-months</td></tr>
+  <tr><td>Development time</td><td class="c">7.25 months</td></tr>
+  <tr><td>Average team size</td><td class="c">2.27 persons</td></tr>
+  <tr><td>Productivity</td><td class="c">380 LOC / person-month</td></tr>
+  <tr><td>Estimated development cost (at ₹25,000 / person-month)</td><td class="c">₹4,11,750</td></tr>
+</table>
+<p>COCOMO is calibrated on industrial projects that include documentation, reviews and coordination within a team. The actual project was carried out by one student within the academic schedule, using modern frameworks and libraries that provide much ready-made functionality; the estimate should therefore be read as the cost of producing an equivalent system in an industrial setting, which shows the value of the work rather than its actual cost to the college.</p>
+
+<h3>Other costs</h3>
+<table class="keep">
+  <caption>Software, hardware and running costs</caption>
+  <thead><tr><th style="width:36%">Item</th><th>Cost</th></tr></thead>
+  <tr><td>Development software (Python, FastAPI, PostgreSQL, ChromaDB, fastembed, PyMuPDF, Node.js, Expo, React Native, VS Code, Git)</td><td>Free and open source</td></tr>
+  <tr><td>Embedding model BAAI/bge-small-en-v1.5</td><td>Free (MIT licence), runs locally</td></tr>
+  <tr><td>Local AI model through Ollama</td><td>Free, runs locally</td></tr>
+  <tr><td>Claude through the Anthropic API (optional)</td><td>Charged per use by the provider; limited by the daily request limit per student</td></tr>
+  <tr><td>Development hardware</td><td>Existing laptop; no additional cost</td></tr>
+  <tr><td>Server for college use</td><td>Existing college server, or a small cloud server</td></tr>
+  <tr><td>Publishing to app stores (optional)</td><td>Google Play one-time and Apple yearly developer fees</td></tr>
+</table>
+
+<h1 class="chapter" data-num="11" data-title="Future Enhancement and Scope of Further Development">Future Enhancement and Scope of Further Development</h1>
+
+<h2>Introduction</h2>
+<p>No software system is ever finished: users find new needs, technology improves and the environment changes. This chapter summarises the strengths of the system as built, its present limitations, and the enhancements that would make it more useful in future.</p>
+
+<h2>Merits of the System</h2>
+<ol>
+  <li><b>Trustworthy answers:</b> answers come only from the college’s approved notes and show the document and page for every claim; the assistant says when the notes do not cover a question.</li>
+  <li><b>Teacher in control:</b> teachers approve material and examination questions, see and correct the assistant’s answers, and can mark or change any short-answer mark.</li>
+  <li><b>Complete workflow in one app:</b> material, doubt clearing, practice, examinations, marking, analytics, notifications and administration for four roles.</li>
+  <li><b>Immediate feedback:</b> students see scores at once and receive explanations of what was missing.</li>
+  <li><b>Actionable analytics:</b> weak topics for each student and class, and department-level reports.</li>
+  <li><b>Runs on modest hardware and at low cost:</b> everything runs on a laptop; a free local AI model can be used.</li>
+  <li><b>Secure by design:</b> hashed passwords and tokens, rate limiting, college e-mail restriction, role-based access and examination integrity checks.</li>
+  <li><b>Cross-platform:</b> one code base for Android, iOS and the web.</li>
+  <li><b>Maintainable:</b> modular code, automatic schema upgrades and 31 automated tests.</li>
+</ol>
+
+<h2>Limitations of the System</h2>
+<ol>
+  <li>Scanned PDFs (images of pages) cannot be read, because there is no optical character recognition.</li>
+  <li>Diagrams, images and mathematical formulae in notes are not understood; only their surrounding text is searched.</li>
+  <li>The quality of answers, questions and marks depends on the AI model; the small local model is noticeably weaker than Claude and sometimes ignores instructions.</li>
+  <li>AI marking of short answers is an aid, not a final judgement; teachers should check marks for important examinations.</li>
+  <li>Notifications are shown inside the app only; there are no push notifications or e-mails.</li>
+  <li>The app runs through Expo Go during development and has not been published to the app stores.</li>
+  <li>The system supports English material only.</li>
+  <li>Forgotten passwords are reset by the administrator rather than by a self-service e-mail link.</li>
+  <li>Examinations cannot prevent a student from looking at other material on the same or another device.</li>
+</ol>
+
+<h2>Future Enhancement of the System</h2>
+<ol>
+  <li><b>OCR for scanned documents</b> so that older scanned notes and question papers can be used.</li>
+  <li><b>Understanding images and diagrams</b> with a multimodal model, so questions about figures and circuit or ER diagrams can be answered.</li>
+  <li><b>Push notifications and e-mail</b> for new material, examinations and results.</li>
+  <li><b>Store release</b> of standalone Android and iOS apps, with HTTPS deployment on a college server.</li>
+  <li><b>Malayalam and other languages</b> for questions and answers, using a multilingual embedding model.</li>
+  <li><b>Hybrid search</b> combining keyword (BM25) and vector search, and a re-ranking model, to improve retrieval for exact terms such as SQL keywords.</li>
+  <li><b>Voice input and read-aloud answers</b> for accessibility.</li>
+  <li><b>Integration with the university and college systems</b> for single sign-on, student lists and timetables.</li>
+  <li><b>Question banks</b> that keep approved questions for reuse, with difficulty levels and Bloom’s taxonomy tags.</li>
+  <li><b>Adaptive practice</b> that automatically creates practice quizzes on each student’s weak topics.</li>
+  <li><b>Plagiarism and similarity checks</b> between short answers in an examination.</li>
+  <li><b>Offline reading</b> of downloaded material in the app.</li>
+  <li><b>Attendance and assignment modules</b> to extend the system towards a full learning management system.</li>
+</ol>

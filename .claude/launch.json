@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "academic-assistant",
+      "runtimeExecutable": "./start.sh",
+      "runtimeArgs": [],
+      "port": 8081
+    }
+  ]
+}

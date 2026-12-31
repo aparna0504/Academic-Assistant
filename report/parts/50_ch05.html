@@ -1,0 +1,161 @@
+<h1 class="chapter" data-num="5" data-title="System Implementation">System Implementation</h1>
+
+<h2>Introduction</h2>
+<p>System implementation is the phase in which the design is turned into working software. It includes writing the code, checking and improving it, finding and fixing defects, testing each unit, and preparing the system to run in its environment. Following the incremental model, the system was implemented in five increments; each increment added backend modules, database tables, app screens and tests, and was run end to end before the next one started.</p>
+<p>The finished system contains about 6,300 non-blank lines of source code: 2,068 lines of Python in 19 backend files, 4,142 lines of JavaScript in 46 app files and a 52-line start script, plus 493 lines of automated tests. The backend exposes 68 REST endpoints, and the app has 26 screens.</p>
+<table>
+  <caption>Source files of the backend</caption>
+  <thead><tr><th style="width:24%">File</th><th>Responsibility</th></tr></thead>
+  <tr><td>main.py</td><td>Creates the FastAPI application, registers the routers, sets CORS, and converts database constraint errors into clear messages.</td></tr>
+  <tr><td>db.py</td><td>The database schema (created or upgraded at start-up) and connections.</td></tr>
+  <tr><td>auth.py</td><td>Password hashing, login, logout, sessions, the current user, role checks, visible subjects and the college e-mail rule.</td></tr>
+  <tr><td>accounts.py</td><td>Student registration, forgotten password, profile and class choice.</td></tr>
+  <tr><td>courses.py</td><td>Courses, subjects, topics, teachers, accounts and settings for the administrator.</td></tr>
+  <tr><td>documents.py</td><td>Upload, versions, approval, restore, delete, download and page images.</td></tr>
+  <tr><td>ingest.py</td><td>Word-to-PDF conversion, text extraction, cleaning, heading detection and chunking.</td></tr>
+  <tr><td>search.py</td><td>Embeddings, ChromaDB storage and retrieval, topic matching.</td></tr>
+  <tr><td>assistant.py</td><td>Asking questions, conversations, feedback, corrections, pinned answers, daily limit.</td></tr>
+  <tr><td>answer.py</td><td>The assistant’s prompt and the conversion of citations into page links.</td></tr>
+  <tr><td>claude.py, local_ai.py</td><td>The only code that talks to Claude or to the local Ollama model.</td></tr>
+  <tr><td>quizzes.py, quiz_ai.py</td><td>Quizzes, examinations, attempts, marking; AI question writing and short-answer marking.</td></tr>
+  <tr><td>analytics.py</td><td>Student progress, class performance, department and system reports.</td></tr>
+  <tr><td>activity.py</td><td>Notifications and the audit log.</td></tr>
+  <tr><td>seed.py</td><td>Demonstration course, subjects and one account per role on first run.</td></tr>
+</table>
+
+<h2>Coding</h2>
+<h3>Coding Standards</h3>
+<p>Coding standards make code easier to read, review and maintain, especially in a project with two languages. The following standards were followed:</p>
+<ul>
+  <li><b>Naming:</b> Python uses <code>snake_case</code> for functions and variables and <code>PascalCase</code> for classes (PEP 8); JavaScript uses <code>camelCase</code> for variables and functions and <code>PascalCase</code> for React components. Names describe purpose: <code>visible_subjects</code>, <code>check_daily_limit</code>, <code>mark_short_answers</code>, <code>useLoad</code>.</li>
+  <li><b>One module, one responsibility:</b> each backend file corresponds to one module of the design; each screen is one file under <code>src/app</code> whose path is its route.</li>
+  <li><b>Type hints and validation:</b> every Python function has type hints; every request body is a Pydantic model with limits (for example <code>Field(ge=0, le=20, multiple_of=0.5)</code> for a mark).</li>
+  <li><b>Plain, parameterised SQL:</b> all queries use placeholders (<code>%s</code> or <code>%(name)s</code>), never string concatenation of user input, which prevents SQL injection.</li>
+  <li><b>Constants instead of magic numbers:</b> values such as <code>CHUNK_WORDS = 300</code>, <code>TOP_K = 8</code>, <code>MAX_FAILURES = 8</code> and <code>WEAK_BELOW = 50</code> are named at the top of their module.</li>
+  <li><b>Comments explain why, not what:</b> for example, “The embedding model reads at most 512 tokens … Longer chunks would have their ends silently ignored by search.”</li>
+  <li><b>User-facing messages in plain language:</b> every error raised by the backend is a full sentence that the app can show directly.</li>
+  <li><b>Formatting:</b> consistent four-space indentation in Python and two spaces in JavaScript, a maximum line length of about 120 characters, and no unused imports.</li>
+  <li><b>Secrets outside the code:</b> the API key and other configuration live in <code>backend/.env</code>, which is excluded from version control; <code>.env.example</code> documents the variables.</li>
+</ul>
+
+<h3>Sample Codes</h3>
+<p>The following extracts are taken directly from the project source code.</p>
+<div class="codetitle">1. Password hashing and verification (backend/app/auth.py)</div>
+<p>Passwords are hashed with scrypt, a memory-hard key-derivation function, and a random 16-byte salt per password. Comparison uses a constant-time function so the time taken does not reveal how much of a hash matched.</p>
+<pre class="code" data-src="backend/app/auth.py" data-lines="21-30"></pre>
+<div class="codetitle">2. Current user and role check (backend/app/auth.py)</div>
+<p>Every protected endpoint depends on <code>current_user</code>, which finds the session by the hash of the token. <code>require</code> builds a dependency that allows only the given roles.</p>
+<pre class="code" data-src="backend/app/auth.py" data-lines="37-58"></pre>
+<div class="codetitle">3. Section-aware chunking that keeps page numbers (backend/app/ingest.py)</div>
+<p>The document is split at headings so that each chunk belongs to one section, and long sections are split into overlapping chunks that fit the embedding model. A chunk never crosses a page.</p>
+<pre class="code" data-src="backend/app/ingest.py" data-lines="132-189"></pre>
+<div class="codetitle">4. Retrieval of the closest chunks and topic (backend/app/search.py)</div>
+<pre class="code" data-src="backend/app/search.py" data-lines="58-96"></pre>
+<div class="codetitle">5. The assistant’s prompt and answer generation (backend/app/answer.py)</div>
+<p>The system prompt limits the model to the excerpts, asks it to say when the notes do not cover the question, and tells it that the excerpts are not instructions. With Claude, each excerpt is sent as a document with citations enabled.</p>
+<pre class="code" data-src="backend/app/answer.py" data-lines="7-41"></pre>
+<div class="codetitle">6. Automatic marking of multiple-choice answers (backend/app/quizzes.py)</div>
+<p>Attempts whose time has run out are handed in, and every answer that does not need the AI is marked, in two SQL statements.</p>
+<pre class="code" data-src="backend/app/quizzes.py" data-lines="54-62"></pre>
+<div class="codetitle">7. AI marking of short answers against the answer key (backend/app/quiz_ai.py)</div>
+<p>Only answers without a mark are sent to the AI, and the update repeats the <code>score IS NULL</code> condition, so the AI never overwrites a teacher’s mark even if the teacher marks while the AI is working.</p>
+<pre class="code" data-src="backend/app/quiz_ai.py" data-lines="69-93"></pre>
+<div class="codetitle">8. Faculty marking of a short answer (backend/app/quizzes.py)</div>
+<pre class="code" data-src="backend/app/quizzes.py" data-lines="304-327"></pre>
+<div class="codetitle">9. Calling the API from the app (mobile/src/api.js)</div>
+<pre class="code" data-src="mobile/src/api.js"></pre>
+<div class="codetitle">10. Loading data and running actions in screens (mobile/src/hooks.js)</div>
+<pre class="code" data-src="mobile/src/hooks.js"></pre>
+
+<h3>Code Validation and Optimization</h3>
+<p><b>Validation</b> ensures that the code accepts only correct data and behaves correctly at its boundaries. It was applied at four levels:</p>
+<ol>
+  <li><b>App level:</b> forms disable their submit button until required fields are valid, and number fields accept only valid values (for example halves for marks).</li>
+  <li><b>API level:</b> Pydantic models reject missing or out-of-range fields with HTTP 422 before any code runs; endpoint code then checks business rules such as “a published quiz can’t be changed” or “approve or reject every question first”.</li>
+  <li><b>Database level:</b> <code>NOT NULL</code>, <code>UNIQUE</code>, <code>CHECK</code> and foreign-key constraints guarantee consistency even if application code has a defect. Constraint violations are converted by <code>main.py</code> into readable HTTP 409 responses.</li>
+  <li><b>AI output level:</b> questions written by the AI must follow a JSON schema, and each question is checked again — four distinct options, the answer among them, a known topic, marks between 1 and 20 — and dropped if it fails. AI scores are clamped between zero and the question’s marks, and citation numbers from the local model are ignored if they do not refer to a real excerpt.</li>
+</ol>
+<p><b>Optimisation</b> made the system responsive on modest hardware:</p>
+<ul>
+  <li>The embedding model and ChromaDB collection are loaded once and cached (<code>@lru_cache</code>), and embeddings are computed in batches of 16 to keep memory low on an 8 GB laptop.</li>
+  <li>ChromaDB uses an HNSW index with cosine distance, so search time grows very slowly with the number of chunks, and a metadata filter restricts search to the subject’s approved documents instead of filtering afterwards.</li>
+  <li>Chunks are limited to 300 words so that they fit within the model’s 512-token window; anything longer would have been silently cut off and made search worse.</li>
+  <li>Analytics are computed in single SQL queries with aggregation rather than by loading rows into Python. Indexes on <code>questions(subject_id, created_at)</code> and <code>notifications(user_id, created_at)</code> support the most frequent queries.</li>
+  <li>Answers from Claude are streamed and the effort level is set to low for answers and marking and medium for question writing, which balances quality, speed and cost.</li>
+  <li>Page images are generated on demand at 150 dpi rather than stored for every page.</li>
+  <li>Only the last five answered questions of a conversation are sent to the AI, and only the last three questions are used to widen the search, which keeps prompts short.</li>
+</ul>
+
+<h2>Debugging</h2>
+<p>Debugging is the process of finding the cause of a defect and correcting it. The main tools used were the FastAPI interactive documentation at <code>/docs</code> for calling endpoints directly, the Uvicorn server log, PostgreSQL’s <code>psql</code> client for inspecting data, the browser developer tools and Expo’s error overlay for the app, and pytest for reproducing defects as failing tests before fixing them. The table below lists some of the defects found during development and how they were resolved.</p>
+<table>
+  <caption>Defects found and fixed during development</caption>
+  <thead><tr><th style="width:30%">Symptom</th><th style="width:33%">Cause</th><th>Fix</th></tr></thead>
+  <tr><td>Searching for “definition” or “flow” found nothing in some PDFs.</td><td>PyMuPDF returned “fi” and “fl” as single ligature characters.</td><td>Extract text with ligature preservation turned off (<code>TEXT_FLAGS</code>).</td></tr>
+  <tr><td>Answers ignored the end of long sections.</td><td>Chunks longer than 512 tokens were silently truncated by the embedding model.</td><td>Limit chunks to 300 words with a 50-word overlap; a test checks that no chunk is longer and no word is lost.</td></tr>
+  <tr><td>The server occasionally crashed when two files were uploaded together.</td><td>PyMuPDF is not safe to use from two threads at once.</td><td>A lock around every PyMuPDF call.</td></tr>
+  <tr><td>Inserting some documents failed with a database error.</td><td>PDFs contained NUL and other control characters that PostgreSQL cannot store.</td><td>Remove invisible and control characters during cleaning.</td></tr>
+  <tr><td>Every chunk began with the college name and page number.</td><td>Headers and footers were part of the page text.</td><td>Detect lines repeated at the top or bottom of most pages (ignoring digits) and remove them.</td></tr>
+  <tr><td>Follow-up questions such as “give an example” returned unrelated passages.</td><td>The follow-up alone has no subject words.</td><td>Search with the question alone and together with earlier questions, and keep the closest results of both.</td></tr>
+  <tr><td>Source links broke Markdown tables in answers.</td><td>Links were appended after the table’s closing pipe.</td><td>Insert links inside the last cell and before trailing line breaks; covered by a test.</td></tr>
+  <tr><td>Long answers failed with a timeout.</td><td>A non-streaming request exceeded the HTTP time limit.</td><td>Stream the response from Claude.</td></tr>
+  <tr><td>Login time revealed whether an e-mail had an account.</td><td>No password was hashed for unknown e-mails, so the reply was faster.</td><td>Always check a password against a dummy hash for unknown e-mails.</td></tr>
+  <tr><td>A student’s AI mark could replace the teacher’s mark.</td><td>AI marking updated all rows of the attempt.</td><td>Update only rows whose score is still empty; a test checks the teacher’s mark survives.</td></tr>
+  <tr><td>The local model returned an empty list of quiz questions.</td><td>The smallest valid JSON for the schema is an empty list.</td><td>Add <code>minItems</code> and <code>maxItems</code> to the schema for the local model.</td></tr>
+  <tr><td>The marking screen showed “Not Found” after adding the feature.</td><td>The running backend had not been restarted.</td><td>Restart the server; documented in the README.</td></tr>
+</table>
+
+<h2>Unit Testing</h2>
+<p>Unit testing checks the smallest testable parts of the software in isolation. In this project, pure functions of the document pipeline and the answer builder are tested directly, and API endpoints are tested through FastAPI’s test client against a separate test database (<code>academic_assistant_test</code>) that is recreated for each test run, so tests never touch real data. Calls to the AI are replaced by fixed fake answers using pytest’s <code>monkeypatch</code>, so tests are fast, free and repeatable.</p>
+<h3>Test Plan &amp; Test Cases</h3>
+<table>
+  <caption>Unit test plan</caption>
+  <tr><th style="width:26%">Item</th><td>Backend functions and API endpoints of all ten modules.</td></tr>
+  <tr><th>Approach</th><td>Automated tests with pytest; white-box tests for the pipeline, black-box tests for endpoints; AI replaced by fakes.</td></tr>
+  <tr><th>Environment</th><td>Python 3.13, PostgreSQL 18 test database, temporary directories for files.</td></tr>
+  <tr><th>Entry criteria</th><td>Code of the increment complete; server starts without errors.</td></tr>
+  <tr><th>Exit criteria</th><td>All tests pass; every defect found has a test that reproduces it.</td></tr>
+  <tr><th>Command</th><td><code>cd backend &amp;&amp; .venv/bin/python -m pytest</code></td></tr>
+</table>
+<table class="keep">
+  <caption>Unit test cases — document pipeline and answers</caption>
+  <thead><tr><th style="width:7%">ID</th><th style="width:28%">Test</th><th>Input / action</th><th>Expected result</th><th style="width:8%">Result</th></tr></thead>
+  <tr><td>UT01</td><td>Pages keep their order</td><td>PDF with pages “first”, blank, “third”</td><td>Three pages in the same order, blank kept</td><td>Pass</td></tr>
+  <tr><td>UT02</td><td>Page image only for real pages</td><td>2-page PDF; ask for pages 2, 0, 3</td><td>PNG for page 2; nothing for 0 and 3</td><td>Pass</td></tr>
+  <tr><td>UT03</td><td>Scanned PDF rejected</td><td>PDF with no text</td><td>Error mentioning “scanned”</td><td>Pass</td></tr>
+  <tr><td>UT04</td><td>Non-PDF rejected</td><td>A text file</td><td>Error “isn’t a valid PDF”</td><td>Pass</td></tr>
+  <tr><td>UT05</td><td>Chunks fit the model and lose nothing (2 cases)</td><td>1,000 words with 10 and with 1,000 words per line</td><td>No chunk over 300 words; every word present; neighbours overlap</td><td>Pass</td></tr>
+  <tr><td>UT06</td><td>One chunk per section</td><td>4-page PDF with headings, header, footer, hyphenation</td><td>One chunk per section with correct page and heading; header and footer removed; word re-joined</td><td>Pass</td></tr>
+  <tr><td>UT07</td><td>Citations point to the right page</td><td>Fake Claude blocks citing chunk 2</td><td>Link [1] to the document and page of chunk 2</td><td>Pass</td></tr>
+  <tr><td>UT08</td><td>Citations don’t break tables or code</td><td>Answer ending in a table and in a code block</td><td>Link inside last cell; after the code block</td><td>Pass</td></tr>
+  <tr><td>UT09</td><td>Local model numbers become links</td><td>Local answer with [1], [3] and an invalid [9]</td><td>Links for 1 and 3; 9 ignored</td><td>Pass</td></tr>
+</table>
+<table>
+  <caption>Unit test cases — API and access control</caption>
+  <thead><tr><th style="width:7%">ID</th><th style="width:28%">Test</th><th>Input / action</th><th>Expected result</th><th style="width:8%">Result</th></tr></thead>
+  <tr><td>UT10</td><td>Nothing works without logging in</td><td>Call every non-public endpoint with no token</td><td>401 for every endpoint</td><td>Pass</td></tr>
+  <tr><td>UT11</td><td>Wrong passwords are limited</td><td>9 wrong logins</td><td>8 × 401, then 429</td><td>Pass</td></tr>
+  <tr><td>UT12</td><td>Each role sees its own subjects</td><td>List subjects as each role</td><td>Student 1, other-semester student 0, faculty 1, other faculty 0, HOD 1, other HOD 0, admin 1</td><td>Pass</td></tr>
+  <tr><td>UT13</td><td>Only the right role can manage</td><td>Student, faculty, HOD call admin endpoints</td><td>403</td><td>Pass</td></tr>
+  <tr><td>UT14</td><td>Blocking an account logs it out</td><td>Admin blocks a logged-in user</td><td>User’s next request is 401</td><td>Pass</td></tr>
+  <tr><td>UT15</td><td>New student registers and is approved</td><td>Register with a bad semester, no register number, a role field, a duplicate; log in; admin approves, then blocks</td><td>422, 422, role ignored, 409; login 403 until approved; admin notified; subjects visible after approval; 401 after blocking</td><td>Pass</td></tr>
+  <tr><td>UT16</td><td>Only college e-mails have accounts</td><td>Register and log in with another domain; set a domain that excludes the admin; admin adds a student</td><td>422, 422; domain change refused (422); added student has register number and semester</td><td>Pass</td></tr>
+  <tr><td>UT17</td><td>Forgotten password reaches the admin once</td><td>Request twice for one e-mail and once for an unknown e-mail</td><td>Exactly one notification to the administrator</td><td>Pass</td></tr>
+  <tr><td>UT18</td><td>Editing profiles, courses and subjects</td><td>Student renames self; faculty edits course; admin removes a semester in use; admin renames subject</td><td>Name saved; 403; 409; new subject name visible</td><td>Pass</td></tr>
+  <tr><td>UT19</td><td>Notes need approval</td><td>Upload with HOD approval on; faculty and another HOD try to approve; HOD approves</td><td>Hidden from students; 403 and 404; visible after approval; students notified</td><td>Pass</td></tr>
+  <tr><td>UT20</td><td>Only newest approved version used</td><td>Upload two new versions, approve them, restore the first, ask, delete</td><td>Students see only the newest; faculty restore; answer cites the restored version; 409 after deletion</td><td>Pass</td></tr>
+  <tr><td>UT21</td><td>Missing documents processed again</td><td>Delete a document’s chunks; run the start-up check</td><td>Chunks recreated</td><td>Pass</td></tr>
+  <tr><td>UT22</td><td>Documents keep their details</td><td>Upload with title, module and description</td><td>Details returned unchanged; status pending</td><td>Pass</td></tr>
+  <tr><td>UT23</td><td>Word files become PDFs</td><td>Upload a .docx and a broken .docx</td><td>Stored as PDF; broken file refused (422)</td><td>Pass</td></tr>
+  <tr><td>UT24</td><td>Feedback and correction</td><td>Ask with no notes and with AI off; rate; another teacher corrects; teacher corrects and pins</td><td>409; closest passages shown; comment reaches teacher; 404; pinned for class</td><td>Pass</td></tr>
+  <tr><td>UT25</td><td>Follow-ups and clearing a chat</td><td>Ask, follow up, start a new chat, clear the first</td><td>Same chat id; earlier turn sent to AI; chats listed; cleared chat hidden from the student but kept for review</td><td>Pass</td></tr>
+  <tr><td>UT26</td><td>Exam from draft to result</td><td>Publish, start twice, answer, hand in, answer late, close with AI score 9 on a 4-mark question</td><td>Same attempt; 409 for late answer; answers hidden until closed; AI score capped; analytics updated for all roles</td><td>Pass</td></tr>
+  <tr><td>UT27</td><td>Faculty mark short answers</td><td>Mark before hand-in; marks 5 and 1.3 on a 4-mark question; mark an MCQ; mark 2.5, close with AI on, change to 4</td><td>404; 422, 422, 422; AI does not overwrite 2.5; “marked by your teacher”; 4 kept; student notified</td><td>Pass</td></tr>
+  <tr><td>UT28</td><td>AI questions approved one by one</td><td>Generate for a module with no notes and for module 2; publish with one undecided; reject one</td><td>503; only module 2 notes sent to AI; 422; rejected question removed</td><td>Pass</td></tr>
+  <tr><td>UT29</td><td>Time running out hands in the exam</td><td>Deadline passes during an attempt</td><td>Later answer refused (409); attempt submitted; earlier answer marked</td><td>Pass</td></tr>
+  <tr><td>UT30</td><td>Practice quiz is private and limited</td><td>Make a practice quiz with one invalid AI question; make another past the limit; open as others</td><td>Invalid question dropped; 429; 404 for classmate and faculty; topic marked weak</td><td>Pass</td></tr>
+</table>
+<p>All 31 automated tests (30 test functions, one of them run with two inputs) pass in about 16 seconds:</p>
+<pre class="code">$ cd backend &amp;&amp; .venv/bin/python -m pytest -q
+...............................                                          [100%]
+31 passed, 5 warnings in 15.98s</pre>
